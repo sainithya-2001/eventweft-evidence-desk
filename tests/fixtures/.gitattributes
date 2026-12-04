@@ -1,0 +1,2 @@
+# Compared byte for byte by the export tests; git must not convert line endings.
+*.yaml -text

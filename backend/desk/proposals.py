@@ -96,10 +96,13 @@ def request_run(conn: sqlite3.Connection) -> int:
         raise
 
 
-def cancel_requested_run(conn: sqlite3.Connection, run_id: int) -> None:
-    conn.execute("UPDATE runs SET status='abandoned', finished_at=?, summary='could not start the scout' WHERE id=? AND status='requested'",
-                 (now_iso(), run_id))
-
+def cancel_requested_run(conn: sqlite3.Connection, run_id: int, error: str = "") -> None:
+    """The scout could not be started. Keep the reason in the run's summary and log so the UI can show it."""
+    reason = (error or "").strip() or "unknown error"
+    cur = conn.execute("UPDATE runs SET status='abandoned', finished_at=?, summary=? WHERE id=? AND status='requested'",
+                       (now_iso(), f"could not start the scout: {reason}"[:2000], run_id))
+    if cur.rowcount:
+        log(conn, run_id, "start_failed", "gateway_error", reason)
 
 def start_run(conn: sqlite3.Connection) -> dict:
     """Scout calls this first. It adopts a run the UI requested, or starts a scheduled one."""

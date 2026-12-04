@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import os
 import urllib.error
+import urllib.parse
 import urllib.request
 
 from . import settings
@@ -40,12 +41,16 @@ def run_scout_now(origin: str | None = None, secret: str | None = None) -> dict:
     token = tok.get("token") if isinstance(tok, dict) else None
     if not token:
         raise GatewayError("the gateway did not return an app token")
-    auth = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
-    jobs = _request("GET", f"{origin}/api/crons", auth)
+    # The gateway reads an app token from ?token= (or its session cookie) on /api/ routes. An Authorization header
+    # is honoured only on /v1/ routes, so a Bearer header here is answered 403 "cookie auth failed: no token".
+    q = "?token=" + urllib.parse.quote(token, safe="")
+    auth = {"Content-Type": "application/json"}
+    jobs = _request("GET", f"{origin}/api/crons{q}", auth)
     items = jobs.get("jobs", jobs.get("crons", [])) if isinstance(jobs, dict) else jobs
     job = next((j for j in items if isinstance(j, dict) and CRON_NAME in str(j.get("name", ""))), None)
     if not job:
         raise GatewayError(f"cron job {CRON_NAME!r} is not registered; is the app enabled?")
     job_id = job.get("id") or job.get("job_id") or job.get("name")
-    result = _request("POST", f"{origin}/api/crons/{job_id}/run", auth, b"{}")
+    jid = urllib.parse.quote(str(job_id), safe="")
+    result = _request("POST", f"{origin}/api/crons/{jid}/run{q}", auth, b"{}")
     return {"job": job_id, "gateway": result}

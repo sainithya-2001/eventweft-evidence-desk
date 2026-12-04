@@ -124,8 +124,8 @@ def route(conn, method: str, path: str, query: dict, data: dict, run_scout) -> t
         run_id = proposals.request_run(conn)
         try:
             started = run_scout()
-        except gateway.GatewayError:
-            proposals.cancel_requested_run(conn, run_id)
+        except gateway.GatewayError as exc:
+            proposals.cancel_requested_run(conn, run_id, str(exc))
             raise
         return 200, {"run_id": run_id, **started}
     m = re.fullmatch(r"/api/runs/(\d+)/log", path)

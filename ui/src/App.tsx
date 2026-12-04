@@ -230,7 +230,7 @@ function Watch({ state, reload }: { state: Json; reload: () => void }) {
   const [path, setPath] = useState<string>(state.settings.eventweft_path)
   const active = state.run_active
   const add = async () => { try { await call('post', '/watchlist', { url }); setUrl(''); reload() } catch { /* shown */ } }
-  const run = async () => { try { await call('post', '/run', {}); notify('Scout run requested'); reload() } catch { /* shown */ } }
+  const run = async () => { try { await call('post', '/run', {}); notify('Scout run requested') } catch { /* message shown by call() */ } reload() }
   const openLog = async (id: number) => { setLogRun(id); setLog((await call('get', `/runs/${id}/log`)).log) }
   return (
     <>
@@ -263,7 +263,7 @@ function Watch({ state, reload }: { state: Json; reload: () => void }) {
           <div key={r.id} style={box}>
             <b>#{r.id}</b> {r.trigger} · {r.status} · {r.started_at ?? r.requested_at}
             <div style={muted}>URLs checked {r.urls_checked} (failed {r.urls_failed}) · queued {r.queued} · rejected by guardrails {r.rejected} · skipped {r.skipped}</div>
-            {r.summary && <div>{r.summary}</div>}
+            {r.summary && <div style={r.status === 'abandoned' ? { color: 'var(--danger, #f87171)', ...mono, whiteSpace: 'pre-wrap', wordBreak: 'break-word' } : undefined}>{r.summary}</div>}
             <Btn onClick={() => openLog(r.id)}>Show log</Btn>
             {logRun === r.id && log && <div style={{ marginTop: 6 }}>{log.length === 0 ? <span style={muted}>empty</span> : log.map(l => <div key={l.id} style={mono}>{l.at} {l.event} {l.code ?? ''} {l.url ?? ''} {l.detail ?? ''}</div>)}</div>}
           </div>

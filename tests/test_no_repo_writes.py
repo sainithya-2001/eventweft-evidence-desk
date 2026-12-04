@@ -4,7 +4,7 @@ import shutil
 from pathlib import Path
 
 import pytest
-from conftest import NO_RAW, base_proposal, make_snapshot
+from conftest import FIXTURE_EVIDENCE as FIXTURE, NO_RAW, base_proposal, make_snapshot
 
 from desk import exporter, proposals, settings
 
@@ -18,14 +18,11 @@ def tree_fingerprint(root: Path) -> dict[str, tuple[str, int]]:
 
 
 def test_export_leaves_the_eventweft_tree_untouched(conn, tmp_path, monkeypatch):
-    real = settings.eventweft_path()
-    if not (real / "data" / "seed" / "evidence.yaml").exists():
-        pytest.skip("EVENTWEFT not found")
     repo = tmp_path / "eventweft"
     (repo / "data" / "seed").mkdir(parents=True)
     (repo / "data" / "frozen").mkdir(parents=True)
     (repo / "results").mkdir()
-    shutil.copyfile(real / "data" / "seed" / "evidence.yaml", repo / "data" / "seed" / "evidence.yaml")
+    shutil.copyfile(FIXTURE, repo / "data" / "seed" / "evidence.yaml")
     (repo / "data" / "frozen" / "record.json").write_text("{}", encoding="utf-8")
     (repo / "results" / "manifest.json").write_text("{}", encoding="utf-8")
     monkeypatch.setenv("EVENTWEFT_PATH", str(repo))
@@ -42,10 +39,9 @@ def test_export_leaves_the_eventweft_tree_untouched(conn, tmp_path, monkeypatch)
 
 
 def test_export_refuses_to_write_inside_the_eventweft_repo(conn, tmp_path, monkeypatch):
-    real = settings.eventweft_path()
     repo = tmp_path / "eventweft"
     (repo / "data" / "seed").mkdir(parents=True)
-    shutil.copyfile(real / "data" / "seed" / "evidence.yaml", repo / "data" / "seed" / "evidence.yaml")
+    shutil.copyfile(FIXTURE, repo / "data" / "seed" / "evidence.yaml")
     monkeypatch.setenv("EVENTWEFT_PATH", str(repo))
     run = proposals.start_run(conn)["run_id"]
     pid = proposals.submit(conn, run, make_snapshot(conn), base_proposal(), None, ground_stop_raw=NO_RAW)["proposal_id"]

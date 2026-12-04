@@ -2,6 +2,7 @@
 
     C:\\Projects\\eventweft\\backend\\.venv\\Scripts\\python.exe -m pytest tests
 """
+import shutil
 import sys
 from pathlib import Path
 
@@ -15,6 +16,9 @@ from desk.store import connect  # noqa: E402
 
 FAA_URL = "https://www.transportation.gov/federal-aviation-administrations-notam-system-failure-and-its-impacts-resilient-national-airspace"
 NEW_URL = "https://example.org/news/notam-follow-up"
+# EVENTWEFT data/seed/evidence.yaml at commit 8e43727 (claims C01-C12). Every test reads this copy, never the live file,
+# except the skip-if-absent numbering test in test_export_schema.py.
+FIXTURE_EVIDENCE = ROOT / "tests" / "fixtures" / "evidence_12_claims.yaml"
 
 FILLER = " ".join(f"Background sentence number {i} describes routine facts about the national airspace system." for i in range(8))
 PAGE = (
@@ -28,7 +32,13 @@ PAGE = (
 @pytest.fixture(autouse=True)
 def desk_data(tmp_path, monkeypatch):
     monkeypatch.setenv("EVIDENCE_DESK_DATA", str(tmp_path / "data"))
-    monkeypatch.delenv("EVENTWEFT_PATH", raising=False)
+    # A stand-in EVENTWEFT repo holding only the pinned evidence file. It has no interpreter, so the EVENTWEFT MCP
+    # server and schema validation report "unavailable" instead of reaching the real repo. Set in os.environ, so
+    # subprocesses (the MCP server test) see it too. Tests that need the real interpreter delete it.
+    repo = tmp_path / "eventweft-pinned"
+    repo.joinpath(*settings.EVIDENCE_RELPATH).parent.mkdir(parents=True)
+    shutil.copyfile(FIXTURE_EVIDENCE, repo.joinpath(*settings.EVIDENCE_RELPATH))
+    monkeypatch.setenv("EVENTWEFT_PATH", str(repo))
     return tmp_path / "data"
 
 
@@ -41,9 +51,7 @@ def conn(desk_data):
 
 @pytest.fixture(scope="session")
 def evidence():
-    if not settings.evidence_file().exists():
-        pytest.skip("EVENTWEFT evidence file not found")
-    return evidence_ref.load()
+    return evidence_ref.load(FIXTURE_EVIDENCE)
 
 
 def base_proposal(**over):

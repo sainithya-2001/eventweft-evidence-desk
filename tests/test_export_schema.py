@@ -1,10 +1,11 @@
 """The export must load through EVENTWEFT's own schema code, and the patch must apply with git."""
+import re
 import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
-from conftest import FAA_URL, NEW_URL, PAGE, base_proposal, make_snapshot, NO_RAW
+from conftest import FIXTURE_EVIDENCE as FIXTURE, FAA_URL, NEW_URL, PAGE, base_proposal, make_snapshot, NO_RAW
 
 from desk import exporter, proposals, settings
 
@@ -37,11 +38,10 @@ def approve_two(conn):
 
 @pytest.fixture
 def evidence_copy(tmp_path, monkeypatch):
-    """Point the Desk at a copy of the real EVENTWEFT repo layout, so tests never read-write the real one."""
-    real = settings.eventweft_path()
+    """Point the Desk at a repo layout holding the pinned 12-claim fixture, so results do not depend on the real EVENTWEFT repo."""
     repo = tmp_path / "eventweft"
     (repo / "data" / "seed").mkdir(parents=True)
-    shutil.copyfile(real / "data" / "seed" / "evidence.yaml", repo / "data" / "seed" / "evidence.yaml")
+    shutil.copyfile(FIXTURE, repo / "data" / "seed" / "evidence.yaml")
     monkeypatch.setenv("EVENTWEFT_PATH", str(repo))
     return repo
 
@@ -110,6 +110,26 @@ def test_claim_ids_continue_and_are_not_reused(conn, evidence_copy):
     seed.read_seed(Path(second["files"]["merged"]))
 
 
+def test_next_claim_id_follows_whatever_the_real_evidence_file_contains(conn, monkeypatch, tmp_path):
+    """Not pinned: reads the live EVENTWEFT file, so it holds however many claims that repo has now."""
+    monkeypatch.delenv("EVENTWEFT_PATH", raising=False)
+    real = settings.evidence_file()
+    if not real.exists():
+        pytest.skip(f"EVENTWEFT evidence file not present at {real}")
+    ids = [int(n) for n in re.findall(r"^\s*- id: C(\d+)\s*$", real.read_text(encoding="utf-8"), re.M)]
+    assert ids, "no claim ids found in the real evidence file"
+    # Export from a copy so the real repo is never touched. A missing final newline is refused by its own guard
+    # (evidence_no_eol, covered elsewhere); it says nothing about id numbering, so the copy gets one.
+    text = real.read_text(encoding="utf-8")
+    copy = tmp_path / "eventweft" / "data" / "seed" / "evidence.yaml"
+    copy.parent.mkdir(parents=True)
+    copy.write_text(text if text.endswith("\n") else text + "\n", encoding="utf-8", newline="")
+    monkeypatch.setenv("EVENTWEFT_PATH", str(tmp_path / "eventweft"))
+    approve_two(conn)
+    result = exporter.export_approved(conn)
+    assert list(result["claims"]) == [f"C{max(ids) + 1:02d}", f"C{max(ids) + 2:02d}"]
+
+
 def test_only_approved_proposals_are_exported(conn, evidence_copy):
     run = proposals.start_run(conn)["run_id"]
     snap = make_snapshot(conn)
@@ -129,8 +149,10 @@ def test_yaml_quoting_survives_hard_characters():
 def test_validation_runs_through_eventweft_interpreter_and_catches_bad_files(conn, tmp_path, monkeypatch):
     """Uses the real EVENTWEFT interpreter (the default path), on a file that lives outside the repo."""
     monkeypatch.delenv("EVENTWEFT_PATH", raising=False)
+    if not settings.eventweft_python().exists():
+        pytest.skip(f"EVENTWEFT interpreter not present at {settings.eventweft_python()}")
     good = tmp_path / "good.yaml"
-    shutil.copyfile(settings.evidence_file(), good)
+    shutil.copyfile(FIXTURE, good)
     assert exporter.validate_merged(good)["ok"] is True
     bad = tmp_path / "bad.yaml"
     bad.write_text(good.read_text(encoding="utf-8").replace("classification: reported", "classification: confirmed", 1), encoding="utf-8")
