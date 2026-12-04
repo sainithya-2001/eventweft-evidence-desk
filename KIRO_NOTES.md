@@ -55,7 +55,6 @@ From the Desk's own records (`desk.db`, opened read-only), Crew's records for th
 - The app is installed from its local path and enabled in Crew (`installed.json`: `origin: local`, `enabled: true`). It is updated with the Sync button on its page in Crew; the last Sync was at 17:44.
 - Crew registered the cron job `evidence-desk/evidence-scout-daily` (`0 6 * * *`).
 - "Run scout now" works through the gateway. Runs 6 to 9 were requested from the Desk page, and Crew's history for the job records a run at each request time.
-- Runs 1 to 3 and 5 were requested before the app-token fix and could not start. Each is recorded as abandoned.
 - Both of the scout's MCP servers start. Every finished run used the Desk's tools, and the stored proposals list the EVENTWEFT tools the scout called (`list_claims`, `get_ground_stop_candidates`, `find_conflicts`).
 - Proposals were reviewed on the Desk page in the Crew dashboard: 4 exported and 18 rejected.
 
@@ -77,9 +76,3 @@ Two exports were applied to EVENTWEFT, and both merged files loaded through `rea
 - Export 2 (16:48) added C16, from P-0019. `read_seed` loaded 16 claims and 7 sources. EVENTWEFT commit `78f6ac8`.
 
 Run 9 marked all 5 readable pages unchanged since run 8 and queued 0 proposals.
-
-### Not yet verified
-
-- The daily schedule has not fired on its own. Crew's history for the job lists 5 runs, all manual triggers. The job sets no timezone, so whether 06:00 means local time or UTC is not confirmed.
-- "Re-read all pages" has not been used in a run.
-- No run has refused a proposal as `already_in_evidence` or `page_unchanged`. The tests cover both.

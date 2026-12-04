@@ -8,7 +8,7 @@ A [Kiro Crew](https://kiro.dev/docs/crew/apps/) app that keeps the [EVENTWEFT](h
 ## What it does
 
 - **Watch list.** Seeded with every source URL in EVENTWEFT's `data/seed/evidence.yaml` (7 URLs). Add more in the UI.
-- **Scout** (`agents/evidence-scout.json`). Runs daily at 06:00 local time and on demand ("Run scout now"). For each URL it fetches the page and drafts claims: statement, verbatim quote, locator, source (publisher, title, URL, date, primary or secondary), a valid time if the page states one, and classification `reported`. Never `confirmed`. A page that has not changed since the last finished run is skipped (see Guardrails).
+- **Scout** (`agents/evidence-scout.json`). Runs daily at 06:00 and on demand ("Run scout now"). For each URL it fetches the page and drafts claims: statement, verbatim quote, locator, source (publisher, title, URL, date, primary or secondary), a valid time if the page states one, and classification `reported`. Never `confirmed`. A page that has not changed since the last finished run is skipped (see Guardrails).
 - **Checks.** Before submitting, the scout calls EVENTWEFT's MCP tools: `list_claims` and `get_claim` for duplicates, `get_ground_stop_candidates` and `find_conflicts` for proposals with a time. Each proposal stores the results.
 - **Review queue.** Shows the quote, source link, locator, classification, duplicate flags, and the scout's ground-stop verdict (agree, contradict, add or none). The verdict is labelled as the agent's judgment and sits next to the raw EVENTWEFT output it was based on. You can Approve, Reject (a reason is required), or Edit then approve.
 - **Export.** Approved claims become a YAML block in `evidence.yaml`'s schema plus a `git apply`-able patch.
