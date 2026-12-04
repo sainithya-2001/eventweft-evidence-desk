@@ -1,0 +1,53 @@
+{
+  "name": "evidence-desk",
+  "version": "0.1.0",
+  "displayName": "EVENTWEFT Evidence Desk",
+  "description": "Keeps the EVENTWEFT investigation current. A read-only scout drafts claims from watched sources; a human approves each one; approved claims export as YAML and a patch.",
+  "author": "sainithya-2001",
+  "license": "MIT",
+  "minKiroCrewVersion": "0.13.0",
+  "tags": ["eventweft", "evidence", "research", "review"],
+  "highlights": [
+    "Daily read-only scout over a watch list of source URLs",
+    "Every quote verified verbatim against the fetched page by the backend, not the model",
+    "Duplicate and ground-stop checks through the EVENTWEFT MCP server, with the raw output shown to the reviewer",
+    "Human approval for every change; export is a YAML block and a patch you apply yourself"
+  ],
+  "agents": ["agents/evidence-scout.json"],
+  "skills": ["skills/evidence-scout"],
+  "crons": [
+    {
+      "name": "evidence-scout-daily",
+      "cron_expr": "0 6 * * *",
+      "message": "Run the Evidence Scout over the whole watch list now. Follow the evidence-scout skill: start_run, list_watchlist, fetch_page for each URL, check each draft against EVENTWEFT, submit_proposal, finish_run. Report pages read, pages that failed, proposals queued, proposals rejected and which were flagged as duplicates.",
+      "agent": "evidence-scout"
+    }
+  ],
+  "backend": {
+    "entryPoint": "backend/server.py",
+    "type": "python",
+    "port": "auto",
+    "healthCheck": "/health",
+    "routes": "/api/apps/evidence-desk"
+  },
+  "ui": {
+    "entry": "dist/index.mjs",
+    "pages": [
+      {
+        "route": "/apps/evidence-desk",
+        "label": "Evidence Desk",
+        "icon": "FileSearch"
+      }
+    ]
+  },
+  "permissions": {
+    "api": ["/apps/evidence-desk/api", "/api/apps/evidence-desk", "/api/crons"],
+    "events": ["notification"],
+    "storage": true,
+    "cron": true,
+    "network": true
+  },
+  "platform": {
+    "os": ["windows", "macos", "linux"]
+  }
+}

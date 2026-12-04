@@ -1,0 +1,5 @@
+node_modules/
+__pycache__/
+.pytest_cache/
+*.pyc
+# ui/dist is committed on purpose: Crew installs the built bundle, no build step on install
