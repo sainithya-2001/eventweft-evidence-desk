@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useAppApi, useNotify } from '@kirocrew/app-sdk'
 import { Btn, Card, CardTitle, EmptyState, PageHeader } from '@kirocrew/app-sdk/ui'
+import { Chip, ProposalChips, VerdictChip } from './chips'
 
 const BASE = '/apps/evidence-desk/api'
 
@@ -9,7 +10,6 @@ type Json = any
 const box: React.CSSProperties = { border: '1px solid var(--border, #3a3f4b)', borderRadius: 8, padding: 10, marginTop: 8 }
 const mono: React.CSSProperties = { fontFamily: 'ui-monospace, Menlo, Consolas, monospace', fontSize: 12 }
 const muted: React.CSSProperties = { opacity: 0.7, fontSize: 12 }
-const chip = (bg: string): React.CSSProperties => ({ background: bg, borderRadius: 999, padding: '2px 8px', fontSize: 12, marginRight: 6, display: 'inline-block' })
 const field: React.CSSProperties = { width: '100%', boxSizing: 'border-box', padding: 6, borderRadius: 6, border: '1px solid var(--border, #3a3f4b)', background: 'transparent', color: 'inherit', font: 'inherit' }
 
 function errText(e: any): string {
@@ -49,7 +49,7 @@ function RunCounters({ r }: { r: Json }) {
       {failed.length > 0 && ` (${failed.map(f => `${f.http_status ? `HTTP ${f.http_status}` : f.code}: ${hostOf(f.url)}`).join(', ')})`}
       {' · '}queued {r.queued} · refused as already proposed {r.refused_already_proposed} · refused as already in evidence {r.refused_already_in_evidence}
       {' · '}refused as page unchanged {r.refused_page_unchanged ?? '–'} · rejected by guardrails {r.rejected}
-      {!!r.reread_all && <span style={{ ...chip('#5a4a2e'), marginLeft: 6 }}>re-read all pages</span>}
+      {!!r.reread_all && <> <Chip kind="rereadAll">re-read all pages</Chip></>}
     </div>
   )
 }
@@ -92,13 +92,12 @@ function GroundStopPanel({ checks }: { checks: Json }) {
   const scout = checks?.scout ?? {}
   const gs = scout.ground_stop ?? {}
   const raw = checks?.desk?.raw ?? {}
-  const assessment: string = gs.assessment ?? 'none'
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 10, marginTop: 8 }}>
       <div style={box}>
         <b>Scout's assessment (agent judgment)</b>
         <div style={{ marginTop: 6 }}>
-          <span style={chip(assessment === 'contradict' ? '#7a2e2e' : assessment === 'agree' ? '#2e5a3a' : assessment === 'add' ? '#2e4a7a' : '#444')}>{assessment}</span>
+          <VerdictChip assessment={gs.assessment} />
           {gs.boundary && <span style={muted}>boundary: {gs.boundary}</span>}
         </div>
         {gs.candidate && <div style={muted}>compared with: {gs.candidate}</div>}
@@ -159,20 +158,11 @@ function ProposalCard({ id, status, onChanged }: { id: string; status: string; o
   }
   const save = () => call('post', `/proposals/${id}/edit`, { ...draft, valid_time: draft.valid_time || null, uncertainty_note: draft.uncertainty_note || null })
   const pending = p.status === 'pending'
-  const dups: Json[] = p.duplicate_flags ?? []
 
   return (
     <Card>
       <CardTitle>{p.id} <span style={{ ...muted, marginLeft: 8 }}>{p.status}{p.exported_claim_id ? ` as ${p.exported_claim_id}` : ''}</span></CardTitle>
-      <div>
-        <span style={chip('#3a3f4b')}>classification: {p.classification}</span>
-        <span style={chip('#3a3f4b')}>confidence: {p.confidence}</span>
-        <span style={chip('#3a3f4b')}>{p.source?.source_type}</span>
-        {dups.length > 0
-          ? dups.map((d, i) => <span key={i} style={chip('#8a6d1f')} title={d.rule}>duplicate of {d.claim_id} ({d.rule})</span>)
-          : <span style={chip('#2e5a3a')}>no duplicate found</span>}
-        {p.source?.existing_source_id ? <span style={chip('#3a3f4b')}>source {p.source.existing_source_id}</span> : <span style={chip('#2e4a7a')}>new source</span>}
-      </div>
+      <ProposalChips p={p} />
 
       <blockquote style={{ margin: '10px 0', paddingLeft: 12, borderLeft: '3px solid var(--accent, #6d5efc)' }}>
         “{p.excerpt}”

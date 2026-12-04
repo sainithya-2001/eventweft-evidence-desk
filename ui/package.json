@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vite build"
+    "build": "vite build",
+    "test": "node --test \"test/**/*.test.ts\""
   },
   "devDependencies": {
     "@types/react": "^18.3.0",
