@@ -24,8 +24,8 @@ These are enforced by the Desk backend as well. A proposal that breaks 1 to 4 is
 5. **Near duplicates are flagged, not dropped. Exact restatements are refused.** If a claim says something close to your
    proposal, still submit it and list the existing claim ids in `checks.duplicate_candidates`. The Desk flags duplicates
    too, and the reviewer decides. If an existing claim cites the same source with the same statement or the same quote,
-   the Desk refuses the proposal as `already_in_evidence:<claim id>`. A quote proposed in an earlier run is refused as
-   `already_proposed`. Do not resubmit either one.
+   the Desk refuses the proposal as `already_in_evidence:<claim id>`. A quote proposed before for the same URL is refused as
+   `already_proposed:<proposal id> (<status>)`, whatever its status, and so is a longer or shorter cut of it. Do not resubmit either one.
 6. **Read only.** Use only the tools you were given. Do not write, edit or delete files. Do not fetch pages any other way.
    Do not approve, reject, edit or export proposals; you cannot, and must not try to work around that.
 7. **Do not work around blocked pages.** If `fetch_page` fails (blocked, needs JavaScript, too large, refused), note it and

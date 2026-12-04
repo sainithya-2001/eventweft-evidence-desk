@@ -235,6 +235,24 @@ def _snapshot(conn, snapshot_id: int) -> sqlite3.Row:
     return row
 
 
+def _already_proposed(conn: sqlite3.Connection, key: str, url: str) -> dict | None:
+    """An earlier proposal for this URL whose quote equals this one or overlaps it (excerpt_overlap's test).
+
+    Every status counts (pending, approved, rejected, exported): a rejected quote must not come back in a later run as a
+    slightly longer or shorter cut of the same sentence. An exact match wins over an overlap; then the oldest.
+    """
+    hits = []
+    for r in conn.execute("SELECT num, status, excerpt, source FROM proposals ORDER BY num"):
+        if loads(r["source"]).get("url") != url:
+            continue
+        other = normalize(r["excerpt"])
+        match = "excerpt_equal" if other == key else "excerpt_overlap" if duplicates.excerpts_overlap(key, other) else None
+        if match:
+            hits.append({"proposal_id": pid(r["num"]), "status": r["status"], "match": match})
+    hits.sort(key=lambda h: h["match"] != "excerpt_equal")  # stable: exact first, each group oldest first
+    return hits[0] if hits else None
+
+
 def _duplicate_check(proposal: dict) -> tuple[list[dict], str | None]:
     try:
         return duplicates.find_duplicates(proposal, evidence_ref.load()), None
@@ -269,10 +287,13 @@ def submit(conn: sqlite3.Connection, run_id: int | None, snapshot_id: int, propo
         log(conn, run_id, "rejected", violations[0].code, detail + f" | quote: {str(proposal.get('excerpt', ''))[:120]}", url)
         raise DeskError("guardrail", "proposal rejected by the guardrails", [v.as_dict() for v in violations])
     key = normalize(proposal["excerpt"])
-    for r in conn.execute("SELECT num, excerpt, source FROM proposals"):
-        if normalize(r["excerpt"]) == key and loads(r["source"]).get("url") == url:
-            log(conn, run_id, "skipped", "already_proposed", f"same quote as {pid(r['num'])}", url)
-            raise DeskError("already_proposed", f"this quote for this URL is already proposed as {pid(r['num'])}")
+    earlier = _already_proposed(conn, key, url)
+    if earlier:
+        reason = f"already_proposed:{earlier['proposal_id']} ({earlier['status']})"
+        how = "same quote" if earlier["match"] == "excerpt_equal" else "one quote contains the other"
+        log(conn, run_id, "skipped", "already_proposed", f"{reason}; {how}", url)
+        raise DeskError("already_proposed", f"{reason}: this quote for this URL is already proposed ({how})",
+                        [{"reason": reason, **earlier}])
     try:
         hit = duplicates.already_in_evidence(proposal, evidence_ref.load())
     except evidence_ref.EvidenceUnavailable:

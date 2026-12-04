@@ -42,7 +42,8 @@ TOOLS = [
     {"name": "submit_proposal",
      "description": "Queue one proposed claim for human review. The backend rejects it if the quote is not verbatim in the "
                     "snapshot text, if there is no locator, if the classification is not 'reported', or if text/uncertainty_note "
-                    "use causal language. It refuses a quote already proposed (already_proposed) and a proposal whose text or "
+                    "use causal language. It refuses a quote already proposed for this URL in any run and any status, including a longer or shorter cut "
+                    "of it (already_proposed:<proposal id> (<status>)), and a proposal whose text or "
                     "excerpt exactly equals an EVENTWEFT claim from the same source (already_in_evidence:<claim id>); do not "
                     "resubmit those. Near matches are flagged as duplicates and queued.",
      "inputSchema": {"type": "object", "properties": {

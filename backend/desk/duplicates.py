@@ -17,6 +17,14 @@ RULES = MATCH_RULES + ("source_locator_equal",)  # source_locator_equal only eve
 EXACT_RULES = ("excerpt_equal", "text_equal")
 
 
+def excerpts_overlap(a: str, b: str) -> bool:
+    """The excerpt_overlap test, on normalized excerpts: not equal, one contains the other, both at least 25 characters.
+
+    Shared by the duplicate flag and the already-proposed refusal, so the two cannot drift apart.
+    """
+    return bool(a and b) and a != b and min(len(a), len(b)) >= MIN_OVERLAP_CHARS and (a in b or b in a)
+
+
 def _claim_rules(proposal: dict, claim: dict, evidence: Evidence) -> tuple[list[str], list[str]]:
     """(all rules that hold for this claim, the exact rules that hold on a link citing the proposal's URL)."""
     p_excerpt = normalize(proposal.get("excerpt", ""))
@@ -34,7 +42,7 @@ def _claim_rules(proposal: dict, claim: dict, evidence: Evidence) -> tuple[list[
                 rules.append("excerpt_equal")
                 if same_url:
                     same_source_exact.append("excerpt_equal")
-            elif min(len(p_excerpt), len(c_excerpt)) >= MIN_OVERLAP_CHARS and (p_excerpt in c_excerpt or c_excerpt in p_excerpt):
+            elif excerpts_overlap(p_excerpt, c_excerpt):
                 rules.append("excerpt_overlap")
         if same_url:
             if text_equal:

@@ -73,6 +73,18 @@ function JsonView({ value }: { value: Json }) {
   return <pre style={{ ...mono, maxHeight: 280, overflow: 'auto', whiteSpace: 'pre-wrap', margin: 0 }}>{JSON.stringify(value, null, 2)}</pre>
 }
 
+// Collapsed by default (the output is several KB). The label says it was saved and how big it is, so a closed
+// section does not read as empty.
+function RawSection({ name, value }: { name: string; value: Json }) {
+  const size = JSON.stringify(value).length
+  return (
+    <details style={{ marginTop: 6 }}>
+      <summary style={{ cursor: 'pointer' }}>{name} <span style={muted}>saved, {size.toLocaleString()} characters · click to show</span></summary>
+      <JsonView value={value} />
+    </details>
+  )
+}
+
 function GroundStopPanel({ checks }: { checks: Json }) {
   const scout = checks?.scout ?? {}
   const gs = scout.ground_stop ?? {}
@@ -98,12 +110,8 @@ function GroundStopPanel({ checks }: { checks: Json }) {
         <b>Raw EVENTWEFT output (fetched by the Desk, not the agent)</b>
         {raw.unavailable && <div style={muted}>Unavailable: {raw.unavailable}</div>}
         {raw.skipped && <div style={muted}>Not fetched: {raw.skipped}</div>}
-        {raw.get_ground_stop_candidates && (
-          <details style={{ marginTop: 6 }}><summary>get_ground_stop_candidates</summary><JsonView value={raw.get_ground_stop_candidates} /></details>
-        )}
-        {raw.find_conflicts && (
-          <details style={{ marginTop: 6 }}><summary>find_conflicts</summary><JsonView value={raw.find_conflicts} /></details>
-        )}
+        {raw.get_ground_stop_candidates && <RawSection name="get_ground_stop_candidates" value={raw.get_ground_stop_candidates} />}
+        {raw.find_conflicts && <RawSection name="find_conflicts" value={raw.find_conflicts} />}
         {checks?.desk?.raw_fetched_at && <div style={{ ...muted, marginTop: 4 }}>fetched {checks.desk.raw_fetched_at}</div>}
       </div>
     </div>
