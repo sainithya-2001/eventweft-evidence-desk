@@ -36,7 +36,9 @@ TOOLS = [
     {"name": "fetch_page",
      "description": "Fetch one watch-list URL (public http/https only, size and time capped). Returns readable text in chunks "
                     "and a snapshot_id. Quotes are verified against this exact text. Pages that are blocked or need JavaScript "
-                    "fail and are recorded; do not try to work around them.",
+                    "fail and are recorded; do not try to work around them. When the page is the same as the last finished run "
+                    "read (same SHA-256), it returns unchanged: true and no text: do not draft from it, go to the next URL. "
+                    "Proposals for an unchanged page are refused as page_unchanged:<short hash>.",
      "inputSchema": {"type": "object", "properties": {"url": {"type": "string"}, "offset": {"type": "integer", "minimum": 0}},
                      "required": ["url"]}},
     {"name": "submit_proposal",
@@ -88,10 +90,14 @@ def call(name: str, args: dict) -> dict:
             return {"urls": [{k: w[k] for k in ("url", "title", "publisher", "source_type", "origin")} for w in proposals.watchlist(conn)]}
         if name == "fetch_page":
             got = proposals.fetch_and_store(conn, state["run_id"], args.get("url", ""))
+            if got["unchanged"]:  # no text: there is nothing new to draft from, and the Desk refuses proposals for it
+                return {"snapshot_id": got["snapshot_id"], "url": got["url"], "content_hash": got["content_hash"],
+                        "unchanged": True, "unchanged_since_run": got["unchanged_since_run"], "note": got["note"],
+                        "total_chars": 0, "offset": 0, "next_offset": None, "text": ""}
             text, off = got["text"], int(args.get("offset") or 0)
             chunk = text[off:off + PAGE_CHUNK]
             nxt = off + PAGE_CHUNK if off + PAGE_CHUNK < len(text) else None
-            return {"snapshot_id": got["snapshot_id"], "url": got["url"], "content_hash": got["content_hash"],
+            return {"snapshot_id": got["snapshot_id"], "url": got["url"], "content_hash": got["content_hash"], "unchanged": False,
                     "total_chars": len(text), "offset": off, "next_offset": nxt, "text": chunk}
         if name == "submit_proposal":
             args = dict(args)

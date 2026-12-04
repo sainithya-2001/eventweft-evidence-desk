@@ -1,22 +1,22 @@
 import { jsxs as n, Fragment as L, jsx as t } from "react/jsx-runtime";
-import { useState as g, useCallback as A, useEffect as W } from "react";
+import { useState as g, useCallback as W, useEffect as q } from "react";
 import { useAppApi as G, useNotify as K } from "@kirocrew/app-sdk";
-import { PageHeader as Q, EmptyState as X, Card as T, CardTitle as $, Btn as m } from "@kirocrew/app-sdk/ui";
-const O = "/apps/evidence-desk/api", C = { border: "1px solid var(--border, #3a3f4b)", borderRadius: 8, padding: 10, marginTop: 8 }, R = { fontFamily: "ui-monospace, Menlo, Consolas, monospace", fontSize: 12 }, d = { opacity: 0.7, fontSize: 12 }, x = (e) => ({ background: e, borderRadius: 999, padding: "2px 8px", fontSize: 12, marginRight: 6, display: "inline-block" }), j = { width: "100%", boxSizing: "border-box", padding: 6, borderRadius: 6, border: "1px solid var(--border, #3a3f4b)", background: "transparent", color: "inherit", font: "inherit" };
-function J(e) {
-  const a = (e == null ? void 0 : e.body) ?? (e == null ? void 0 : e.response) ?? e, l = (a == null ? void 0 : a.message) ?? (e == null ? void 0 : e.message) ?? String(e), r = ((a == null ? void 0 : a.violations) ?? []).map((o) => `${o.code}: ${o.message}`).join("; ");
+import { PageHeader as Q, EmptyState as X, Card as E, CardTitle as $, Btn as m } from "@kirocrew/app-sdk/ui";
+const O = "/apps/evidence-desk/api", S = { border: "1px solid var(--border, #3a3f4b)", borderRadius: 8, padding: 10, marginTop: 8 }, j = { fontFamily: "ui-monospace, Menlo, Consolas, monospace", fontSize: 12 }, d = { opacity: 0.7, fontSize: 12 }, x = (e) => ({ background: e, borderRadius: 999, padding: "2px 8px", fontSize: 12, marginRight: 6, display: "inline-block" }), A = { width: "100%", boxSizing: "border-box", padding: 6, borderRadius: 6, border: "1px solid var(--border, #3a3f4b)", background: "transparent", color: "inherit", font: "inherit" };
+function M(e) {
+  const i = (e == null ? void 0 : e.body) ?? (e == null ? void 0 : e.response) ?? e, l = (i == null ? void 0 : i.message) ?? (e == null ? void 0 : e.message) ?? String(e), r = ((i == null ? void 0 : i.violations) ?? []).map((o) => `${o.code}: ${o.message}`).join("; ");
   return r ? `${l} (${r})` : l;
 }
 function N() {
-  const e = G(), a = K();
-  return { call: A(async (r, o, i) => {
+  const e = G(), i = K();
+  return { call: W(async (r, o, a) => {
     try {
       const p = e[r];
-      return await (i === void 0 ? p.call(e, O + o) : p.call(e, O + o, i));
+      return await (a === void 0 ? p.call(e, O + o) : p.call(e, O + o, a));
     } catch (p) {
-      throw a(J(p)), p;
+      throw i(M(p)), p;
     }
-  }, [e, a]), notify: a };
+  }, [e, i]), notify: i };
 }
 function Z({ r: e }) {
   if (e.pages_read == null)
@@ -34,13 +34,15 @@ function Z({ r: e }) {
       " ",
       /* @__PURE__ */ t("i", { children: "(older run: no per-run counters)" })
     ] });
-  const a = e.pages_failed_detail ?? [];
+  const i = e.pages_failed_detail ?? [];
   return /* @__PURE__ */ n("div", { style: d, children: [
     "pages read ",
     e.pages_read,
-    " · pages failed ",
+    " · unchanged ",
+    e.pages_unchanged ?? "–",
+    " · failed ",
     e.pages_failed,
-    a.length > 0 && ` (${a.map((l) => `${l.http_status ? `HTTP ${l.http_status}` : l.code}: ${ee(l.url)}`).join(", ")})`,
+    i.length > 0 && ` (${i.map((l) => `${l.http_status ? `HTTP ${l.http_status}` : l.code}: ${ee(l.url)}`).join(", ")})`,
     " · ",
     "queued ",
     e.queued,
@@ -48,8 +50,12 @@ function Z({ r: e }) {
     e.refused_already_proposed,
     " · refused as already in evidence ",
     e.refused_already_in_evidence,
+    " · ",
+    "refused as page unchanged ",
+    e.refused_page_unchanged ?? "–",
     " · rejected by guardrails ",
-    e.rejected
+    e.rejected,
+    !!e.reread_all && /* @__PURE__ */ t("span", { style: { ...x("#5a4a2e"), marginLeft: 6 }, children: "re-read all pages" })
   ] });
 }
 function ee(e) {
@@ -59,7 +65,7 @@ function ee(e) {
     return e;
   }
 }
-function M({ tabs: e, value: a, onChange: l }) {
+function Y({ tabs: e, value: i, onChange: l }) {
   return /* @__PURE__ */ t("div", { style: { display: "flex", gap: 6, margin: "0 0 12px" }, children: e.map(([r, o]) => /* @__PURE__ */ t(
     "button",
     {
@@ -70,8 +76,8 @@ function M({ tabs: e, value: a, onChange: l }) {
         border: "1px solid var(--border, #3a3f4b)",
         cursor: "pointer",
         color: "inherit",
-        background: a === r ? "var(--accent, #6d5efc)" : "transparent",
-        fontWeight: a === r ? 600 : 400
+        background: i === r ? "var(--accent, #6d5efc)" : "transparent",
+        fontWeight: i === r ? 600 : 400
       },
       children: o
     },
@@ -79,10 +85,10 @@ function M({ tabs: e, value: a, onChange: l }) {
   )) });
 }
 function te({ value: e }) {
-  return /* @__PURE__ */ t("pre", { style: { ...R, maxHeight: 280, overflow: "auto", whiteSpace: "pre-wrap", margin: 0 }, children: JSON.stringify(e, null, 2) });
+  return /* @__PURE__ */ t("pre", { style: { ...j, maxHeight: 280, overflow: "auto", whiteSpace: "pre-wrap", margin: 0 }, children: JSON.stringify(e, null, 2) });
 }
-function H({ name: e, value: a }) {
-  const l = JSON.stringify(a).length;
+function J({ name: e, value: i }) {
+  const l = JSON.stringify(i).length;
   return /* @__PURE__ */ n("details", { style: { marginTop: 6 }, children: [
     /* @__PURE__ */ n("summary", { style: { cursor: "pointer" }, children: [
       e,
@@ -93,14 +99,14 @@ function H({ name: e, value: a }) {
         " characters · click to show"
       ] })
     ] }),
-    /* @__PURE__ */ t(te, { value: a })
+    /* @__PURE__ */ t(te, { value: i })
   ] });
 }
 function ne({ checks: e }) {
-  var i, p;
-  const a = (e == null ? void 0 : e.scout) ?? {}, l = a.ground_stop ?? {}, r = ((i = e == null ? void 0 : e.desk) == null ? void 0 : i.raw) ?? {}, o = l.assessment ?? "none";
+  var a, p;
+  const i = (e == null ? void 0 : e.scout) ?? {}, l = i.ground_stop ?? {}, r = ((a = e == null ? void 0 : e.desk) == null ? void 0 : a.raw) ?? {}, o = l.assessment ?? "none";
   return /* @__PURE__ */ n("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 10, marginTop: 8 }, children: [
-    /* @__PURE__ */ n("div", { style: C, children: [
+    /* @__PURE__ */ n("div", { style: S, children: [
       /* @__PURE__ */ t("b", { children: "Scout's assessment (agent judgment)" }),
       /* @__PURE__ */ n("div", { style: { marginTop: 6 }, children: [
         /* @__PURE__ */ t("span", { style: x(o === "contradict" ? "#7a2e2e" : o === "agree" ? "#2e5a3a" : o === "add" ? "#2e4a7a" : "#444"), children: o }),
@@ -116,17 +122,17 @@ function ne({ checks: e }) {
       l.reason && /* @__PURE__ */ t("div", { style: { marginTop: 4 }, children: l.reason }),
       /* @__PURE__ */ n("div", { style: { ...d, marginTop: 6 }, children: [
         "Not a fact. EVENTWEFT checked by the scout: ",
-        a.eventweft_status ?? "unknown",
+        i.eventweft_status ?? "unknown",
         "; tools: ",
-        (a.tools_called ?? []).join(", ") || "none recorded",
+        (i.tools_called ?? []).join(", ") || "none recorded",
         ". You decide."
       ] }),
-      (a.duplicate_candidates ?? []).length > 0 && /* @__PURE__ */ n("div", { style: { ...d, marginTop: 4 }, children: [
+      (i.duplicate_candidates ?? []).length > 0 && /* @__PURE__ */ n("div", { style: { ...d, marginTop: 4 }, children: [
         "Scout thinks it matches: ",
-        a.duplicate_candidates.join(", ")
+        i.duplicate_candidates.join(", ")
       ] })
     ] }),
-    /* @__PURE__ */ n("div", { style: C, children: [
+    /* @__PURE__ */ n("div", { style: S, children: [
       /* @__PURE__ */ t("b", { children: "Raw EVENTWEFT output (fetched by the Desk, not the agent)" }),
       r.unavailable && /* @__PURE__ */ n("div", { style: d, children: [
         "Unavailable: ",
@@ -136,8 +142,8 @@ function ne({ checks: e }) {
         "Not fetched: ",
         r.skipped
       ] }),
-      r.get_ground_stop_candidates && /* @__PURE__ */ t(H, { name: "get_ground_stop_candidates", value: r.get_ground_stop_candidates }),
-      r.find_conflicts && /* @__PURE__ */ t(H, { name: "find_conflicts", value: r.find_conflicts }),
+      r.get_ground_stop_candidates && /* @__PURE__ */ t(J, { name: "get_ground_stop_candidates", value: r.get_ground_stop_candidates }),
+      r.find_conflicts && /* @__PURE__ */ t(J, { name: "find_conflicts", value: r.find_conflicts }),
       ((p = e == null ? void 0 : e.desk) == null ? void 0 : p.raw_fetched_at) && /* @__PURE__ */ n("div", { style: { ...d, marginTop: 4 }, children: [
         "fetched ",
         e.desk.raw_fetched_at
@@ -145,212 +151,216 @@ function ne({ checks: e }) {
     ] })
   ] });
 }
-function ie({ p: e }) {
+function ae({ p: e }) {
   var l, r, o;
-  const a = ((l = e.checks) == null ? void 0 : l.snapshot) ?? {};
+  const i = ((l = e.checks) == null ? void 0 : l.snapshot) ?? {};
   return /* @__PURE__ */ n("details", { style: { marginTop: 8 }, children: [
     /* @__PURE__ */ t("summary", { children: "Audit trail" }),
     /* @__PURE__ */ n("div", { style: { ...d, margin: "6px 0" }, children: [
       "Page fetched ",
-      a.fetched_at ?? ((r = e.snapshot) == null ? void 0 : r.fetched_at),
+      i.fetched_at ?? ((r = e.snapshot) == null ? void 0 : r.fetched_at),
       "; SHA-256 ",
-      /* @__PURE__ */ t("span", { style: R, children: a.content_hash ?? ((o = e.snapshot) == null ? void 0 : o.content_hash) }),
+      /* @__PURE__ */ t("span", { style: j, children: i.content_hash ?? ((o = e.snapshot) == null ? void 0 : o.content_hash) }),
       "; run ",
       e.run_id ?? "-",
       "; created ",
       e.created_at
     ] }),
-    (e.events ?? []).map((i) => /* @__PURE__ */ n("div", { style: { ...R, padding: "2px 0" }, children: [
-      i.at,
+    (e.events ?? []).map((a) => /* @__PURE__ */ n("div", { style: { ...j, padding: "2px 0" }, children: [
+      a.at,
       " ",
-      i.kind,
+      a.kind,
       " ",
-      i.kind !== "created" ? JSON.stringify(i.detail) : ""
-    ] }, i.id)),
+      a.kind !== "created" ? JSON.stringify(a.detail) : ""
+    ] }, a.id)),
     e.decision_reason && /* @__PURE__ */ n("div", { style: { marginTop: 4 }, children: [
       "Reviewer reason: ",
       e.decision_reason
     ] })
   ] });
 }
-function ae({ id: e, status: a, onChanged: l }) {
-  var q, F, V, I, U, z, B;
-  const { call: r, notify: o } = N(), [i, p] = g(null), [u, v] = g("view"), [_, c] = g(""), [y, b] = g({}), [f, E] = g(!1), k = A(async () => {
+function ie({ id: e, status: i, onChanged: l }) {
+  var F, V, I, U, z, B, H;
+  const { call: r, notify: o } = N(), [a, p] = g(null), [u, v] = g("view"), [_, c] = g(""), [y, b] = g({}), [f, w] = g(!1), k = W(async () => {
     p(await r("get", `/proposals/${e}`));
   }, [r, e]);
-  if (W(() => {
+  if (q(() => {
     k().catch(() => {
     });
-  }, [k]), !i) return /* @__PURE__ */ t(T, { children: /* @__PURE__ */ n("div", { style: d, children: [
+  }, [k]), !a) return /* @__PURE__ */ t(E, { children: /* @__PURE__ */ n("div", { style: d, children: [
     "Loading ",
     e,
     "…"
   ] }) });
-  const s = async (h, S) => {
-    E(!0);
+  const T = async (h, R) => {
+    w(!0);
     try {
-      await h(), o(S), v("view"), await k(), l();
+      await h(), o(R), v("view"), await k(), l();
     } catch {
     } finally {
-      E(!1);
+      w(!1);
     }
-  }, w = () => {
-    b({ text: i.text, excerpt: i.excerpt, locator: i.locator, valid_time: i.valid_time ?? "", uncertainty_note: i.uncertainty_note ?? "", confidence: i.confidence }), v("edit");
-  }, D = () => r("post", `/proposals/${e}/edit`, { ...y, valid_time: y.valid_time || null, uncertainty_note: y.uncertainty_note || null }), Y = i.status === "pending", P = i.duplicate_flags ?? [];
-  return /* @__PURE__ */ n(T, { children: [
+  }, D = () => {
+    b({ text: a.text, excerpt: a.excerpt, locator: a.locator, valid_time: a.valid_time ?? "", uncertainty_note: a.uncertainty_note ?? "", confidence: a.confidence }), v("edit");
+  }, s = () => r("post", `/proposals/${e}/edit`, { ...y, valid_time: y.valid_time || null, uncertainty_note: y.uncertainty_note || null }), C = a.status === "pending", P = a.duplicate_flags ?? [];
+  return /* @__PURE__ */ n(E, { children: [
     /* @__PURE__ */ n($, { children: [
-      i.id,
+      a.id,
       " ",
       /* @__PURE__ */ n("span", { style: { ...d, marginLeft: 8 }, children: [
-        i.status,
-        i.exported_claim_id ? ` as ${i.exported_claim_id}` : ""
+        a.status,
+        a.exported_claim_id ? ` as ${a.exported_claim_id}` : ""
       ] })
     ] }),
     /* @__PURE__ */ n("div", { children: [
       /* @__PURE__ */ n("span", { style: x("#3a3f4b"), children: [
         "classification: ",
-        i.classification
+        a.classification
       ] }),
       /* @__PURE__ */ n("span", { style: x("#3a3f4b"), children: [
         "confidence: ",
-        i.confidence
+        a.confidence
       ] }),
-      /* @__PURE__ */ t("span", { style: x("#3a3f4b"), children: (q = i.source) == null ? void 0 : q.source_type }),
-      P.length > 0 ? P.map((h, S) => /* @__PURE__ */ n("span", { style: x("#8a6d1f"), title: h.rule, children: [
+      /* @__PURE__ */ t("span", { style: x("#3a3f4b"), children: (F = a.source) == null ? void 0 : F.source_type }),
+      P.length > 0 ? P.map((h, R) => /* @__PURE__ */ n("span", { style: x("#8a6d1f"), title: h.rule, children: [
         "duplicate of ",
         h.claim_id,
         " (",
         h.rule,
         ")"
-      ] }, S)) : /* @__PURE__ */ t("span", { style: x("#2e5a3a"), children: "no duplicate found" }),
-      (F = i.source) != null && F.existing_source_id ? /* @__PURE__ */ n("span", { style: x("#3a3f4b"), children: [
+      ] }, R)) : /* @__PURE__ */ t("span", { style: x("#2e5a3a"), children: "no duplicate found" }),
+      (V = a.source) != null && V.existing_source_id ? /* @__PURE__ */ n("span", { style: x("#3a3f4b"), children: [
         "source ",
-        i.source.existing_source_id
+        a.source.existing_source_id
       ] }) : /* @__PURE__ */ t("span", { style: x("#2e4a7a"), children: "new source" })
     ] }),
     /* @__PURE__ */ n("blockquote", { style: { margin: "10px 0", paddingLeft: 12, borderLeft: "3px solid var(--accent, #6d5efc)" }, children: [
       "“",
-      i.excerpt,
+      a.excerpt,
       "”"
     ] }),
     /* @__PURE__ */ n("div", { children: [
-      /* @__PURE__ */ t("a", { href: (V = i.source) == null ? void 0 : V.url, target: "_blank", rel: "noreferrer noopener", children: ((I = i.source) == null ? void 0 : I.title) || ((U = i.source) == null ? void 0 : U.url) }),
+      /* @__PURE__ */ t("a", { href: (I = a.source) == null ? void 0 : I.url, target: "_blank", rel: "noreferrer noopener", children: ((U = a.source) == null ? void 0 : U.title) || ((z = a.source) == null ? void 0 : z.url) }),
       /* @__PURE__ */ n("span", { style: d, children: [
         " · ",
-        (z = i.source) == null ? void 0 : z.publisher,
-        (B = i.source) != null && B.published_on ? ` · ${i.source.published_on}` : ""
+        (B = a.source) == null ? void 0 : B.publisher,
+        (H = a.source) != null && H.published_on ? ` · ${a.source.published_on}` : ""
       ] })
     ] }),
     /* @__PURE__ */ n("div", { style: { marginTop: 4 }, children: [
       /* @__PURE__ */ t("b", { children: "Locator:" }),
       " ",
-      i.locator
+      a.locator
     ] }),
     /* @__PURE__ */ n("div", { style: { marginTop: 4 }, children: [
       /* @__PURE__ */ t("b", { children: "Statement:" }),
       " ",
-      i.text
+      a.text
     ] }),
     /* @__PURE__ */ n("div", { style: { marginTop: 4 }, children: [
       /* @__PURE__ */ t("b", { children: "Valid time:" }),
       " ",
-      i.valid_time ?? /* @__PURE__ */ t("span", { style: d, children: "none stated" }),
-      i.uncertainty_note && /* @__PURE__ */ n("span", { style: d, children: [
+      a.valid_time ?? /* @__PURE__ */ t("span", { style: d, children: "none stated" }),
+      a.uncertainty_note && /* @__PURE__ */ n("span", { style: d, children: [
         " · ",
-        i.uncertainty_note
+        a.uncertainty_note
       ] })
     ] }),
-    /* @__PURE__ */ t(ne, { checks: i.checks }),
-    /* @__PURE__ */ t(ie, { p: i }),
-    u === "edit" && /* @__PURE__ */ n("div", { style: C, children: [
+    /* @__PURE__ */ t(ne, { checks: a.checks }),
+    /* @__PURE__ */ t(ae, { p: a }),
+    u === "edit" && /* @__PURE__ */ n("div", { style: S, children: [
       ["text", "excerpt", "locator", "valid_time", "uncertainty_note"].map((h) => /* @__PURE__ */ n("label", { style: { display: "block", marginBottom: 6 }, children: [
         /* @__PURE__ */ n("span", { style: d, children: [
           h,
           h === "excerpt" ? " (must stay verbatim in the page, max 300)" : ""
         ] }),
-        h === "text" || h === "excerpt" || h === "uncertainty_note" ? /* @__PURE__ */ t("textarea", { rows: 2, style: j, value: y[h] ?? "", onChange: (S) => b({ ...y, [h]: S.target.value }) }) : /* @__PURE__ */ t("input", { style: j, value: y[h] ?? "", onChange: (S) => b({ ...y, [h]: S.target.value }) })
+        h === "text" || h === "excerpt" || h === "uncertainty_note" ? /* @__PURE__ */ t("textarea", { rows: 2, style: A, value: y[h] ?? "", onChange: (R) => b({ ...y, [h]: R.target.value }) }) : /* @__PURE__ */ t("input", { style: A, value: y[h] ?? "", onChange: (R) => b({ ...y, [h]: R.target.value }) })
       ] }, h)),
       /* @__PURE__ */ n("label", { children: [
         /* @__PURE__ */ t("span", { style: d, children: "confidence " }),
-        /* @__PURE__ */ t("select", { value: y.confidence, onChange: (h) => b({ ...y, confidence: h.target.value }), style: j, children: ["high", "medium", "low"].map((h) => /* @__PURE__ */ t("option", { children: h }, h)) })
+        /* @__PURE__ */ t("select", { value: y.confidence, onChange: (h) => b({ ...y, confidence: h.target.value }), style: A, children: ["high", "medium", "low"].map((h) => /* @__PURE__ */ t("option", { children: h }, h)) })
       ] }),
       /* @__PURE__ */ n("div", { style: { marginTop: 8, display: "flex", gap: 8 }, children: [
-        /* @__PURE__ */ t(m, { disabled: f, onClick: () => s(D, "Edit saved"), children: "Save edit" }),
-        /* @__PURE__ */ t(m, { disabled: f, onClick: () => s(async () => {
-          await D(), await r("post", `/proposals/${e}/approve`, {});
+        /* @__PURE__ */ t(m, { disabled: f, onClick: () => T(s, "Edit saved"), children: "Save edit" }),
+        /* @__PURE__ */ t(m, { disabled: f, onClick: () => T(async () => {
+          await s(), await r("post", `/proposals/${e}/approve`, {});
         }, "Saved and approved"), children: "Save and approve" }),
         /* @__PURE__ */ t(m, { disabled: f, onClick: () => v("view"), children: "Cancel" })
       ] })
     ] }),
-    u === "reject" && /* @__PURE__ */ n("div", { style: C, children: [
+    u === "reject" && /* @__PURE__ */ n("div", { style: S, children: [
       /* @__PURE__ */ n("label", { children: [
         /* @__PURE__ */ t("span", { style: d, children: "Reason (required)" }),
-        /* @__PURE__ */ t("textarea", { rows: 2, style: j, value: _, onChange: (h) => c(h.target.value), placeholder: "Why is this being rejected?" })
+        /* @__PURE__ */ t("textarea", { rows: 2, style: A, value: _, onChange: (h) => c(h.target.value), placeholder: "Why is this being rejected?" })
       ] }),
       /* @__PURE__ */ n("div", { style: { marginTop: 8, display: "flex", gap: 8 }, children: [
-        /* @__PURE__ */ t(m, { disabled: f || !_.trim(), onClick: () => s(() => r("post", `/proposals/${e}/reject`, { reason: _ }), "Rejected"), children: "Confirm reject" }),
+        /* @__PURE__ */ t(m, { disabled: f || !_.trim(), onClick: () => T(() => r("post", `/proposals/${e}/reject`, { reason: _ }), "Rejected"), children: "Confirm reject" }),
         /* @__PURE__ */ t(m, { disabled: f, onClick: () => v("view"), children: "Cancel" })
       ] })
     ] }),
-    Y && u === "view" && /* @__PURE__ */ n("div", { style: { marginTop: 10, display: "flex", gap: 8 }, children: [
-      /* @__PURE__ */ t(m, { disabled: f, onClick: () => s(() => r("post", `/proposals/${e}/approve`, {}), "Approved"), children: "Approve" }),
+    C && u === "view" && /* @__PURE__ */ n("div", { style: { marginTop: 10, display: "flex", gap: 8 }, children: [
+      /* @__PURE__ */ t(m, { disabled: f, onClick: () => T(() => r("post", `/proposals/${e}/approve`, {}), "Approved"), children: "Approve" }),
       /* @__PURE__ */ t(m, { disabled: f, onClick: () => {
         c(""), v("reject");
       }, children: "Reject…" }),
-      /* @__PURE__ */ t(m, { disabled: f, onClick: w, children: "Edit" })
+      /* @__PURE__ */ t(m, { disabled: f, onClick: D, children: "Edit" })
     ] })
   ] });
 }
 function re({ onChanged: e }) {
-  const { call: a } = N(), [l, r] = g("pending"), [o, i] = g(null), p = A(async () => {
-    const u = await a("get", `/proposals?status=${l}`);
-    i(u.proposals.map((v) => v.id));
-  }, [a, l]);
-  return W(() => {
+  const { call: i } = N(), [l, r] = g("pending"), [o, a] = g(null), p = W(async () => {
+    const u = await i("get", `/proposals?status=${l}`);
+    a(u.proposals.map((v) => v.id));
+  }, [i, l]);
+  return q(() => {
     p().catch(() => {
     });
   }, [p]), /* @__PURE__ */ n(L, { children: [
-    /* @__PURE__ */ t(M, { tabs: [["pending", "Pending"], ["approved", "Approved"], ["rejected", "Rejected"], ["exported", "Exported"]], value: l, onChange: r }),
-    o === null ? /* @__PURE__ */ t("div", { style: d, children: "Loading…" }) : o.length === 0 ? /* @__PURE__ */ t(X, { title: `No ${l} proposals`, description: "Run the scout, or check the Watch list tab." }) : o.map((u) => /* @__PURE__ */ t(ae, { id: u, status: l, onChanged: () => {
+    /* @__PURE__ */ t(Y, { tabs: [["pending", "Pending"], ["approved", "Approved"], ["rejected", "Rejected"], ["exported", "Exported"]], value: l, onChange: r }),
+    o === null ? /* @__PURE__ */ t("div", { style: d, children: "Loading…" }) : o.length === 0 ? /* @__PURE__ */ t(X, { title: `No ${l} proposals`, description: "Run the scout, or check the Watch list tab." }) : o.map((u) => /* @__PURE__ */ t(ie, { id: u, status: l, onChanged: () => {
       p().catch(() => {
       }), e();
     } }, `${l}-${u}`))
   ] });
 }
-function le({ state: e, reload: a }) {
-  const { call: l, notify: r } = N(), [o, i] = g(""), [p, u] = g(null), [v, _] = g(null), [c, y] = g(e.settings.eventweft_path), b = e.run_active, f = async () => {
+function le({ state: e, reload: i }) {
+  const { call: l, notify: r } = N(), [o, a] = g(""), [p, u] = g(null), [v, _] = g(null), [c, y] = g(e.settings.eventweft_path), b = e.run_active, f = async () => {
     try {
-      await l("post", "/watchlist", { url: o }), i(""), a();
+      await l("post", "/watchlist", { url: o }), a(""), i();
     } catch {
     }
-  }, E = async () => {
+  }, [w, k] = g(!1), T = async () => {
     try {
-      await l("post", "/run", {}), r("Scout run requested");
+      await l("post", "/run", { reread_all: w }), r(w ? "Scout run requested (re-reading all pages)" : "Scout run requested"), k(!1);
     } catch {
     }
-    a();
-  }, k = async (s) => {
+    i();
+  }, D = async (s) => {
     _(s), u((await l("get", `/runs/${s}/log`)).log);
   };
   return /* @__PURE__ */ n(L, { children: [
-    /* @__PURE__ */ n(T, { children: [
+    /* @__PURE__ */ n(E, { children: [
       /* @__PURE__ */ t($, { children: "Scout" }),
       /* @__PURE__ */ n("div", { style: { display: "flex", gap: 10, alignItems: "center" }, children: [
-        /* @__PURE__ */ t(m, { disabled: !!b, onClick: E, children: b ? "Run in progress…" : "Run scout now" }),
-        /* @__PURE__ */ t("span", { style: d, children: "Also runs daily at 06:00 local time." })
+        /* @__PURE__ */ t(m, { disabled: !!b, onClick: T, children: b ? "Run in progress…" : "Run scout now" }),
+        /* @__PURE__ */ n("label", { style: { display: "inline-flex", alignItems: "center", gap: 4 }, title: "Normally a page with the same SHA-256 as the last finished run is skipped. Tick to read every page in full for this one run.", children: [
+          /* @__PURE__ */ t("input", { type: "checkbox", checked: w, disabled: !!b, onChange: (s) => k(s.target.checked) }),
+          "Re-read all pages"
+        ] }),
+        /* @__PURE__ */ t("span", { style: d, children: "Also runs daily at 06:00 local time. Unchanged pages are skipped unless you tick Re-read." })
       ] })
     ] }),
-    /* @__PURE__ */ n(T, { children: [
+    /* @__PURE__ */ n(E, { children: [
       /* @__PURE__ */ n($, { children: [
         "Watch list (",
         e.watchlist.length,
         ")"
       ] }),
       /* @__PURE__ */ n("div", { style: { display: "flex", gap: 8 }, children: [
-        /* @__PURE__ */ t("input", { style: j, placeholder: "https://… (http or https)", value: o, onChange: (s) => i(s.target.value), onKeyDown: (s) => s.key === "Enter" && f() }),
+        /* @__PURE__ */ t("input", { style: A, placeholder: "https://… (http or https)", value: o, onChange: (s) => a(s.target.value), onKeyDown: (s) => s.key === "Enter" && f() }),
         /* @__PURE__ */ t(m, { onClick: f, disabled: !o.trim(), children: "Add URL" })
       ] }),
-      e.watchlist.map((s) => /* @__PURE__ */ n("div", { style: C, children: [
+      e.watchlist.map((s) => /* @__PURE__ */ n("div", { style: S, children: [
         /* @__PURE__ */ t("a", { href: s.url, target: "_blank", rel: "noreferrer noopener", children: s.title || s.url }),
         /* @__PURE__ */ n("div", { style: d, children: [
           s.publisher ?? "",
@@ -367,14 +377,14 @@ function le({ state: e, reload: a }) {
           s.last_error ? ` · ${s.last_error}` : ""
         ] }),
         /* @__PURE__ */ t(m, { onClick: async () => {
-          await l("del", "/watchlist", { url: s.url }), a();
+          await l("del", "/watchlist", { url: s.url }), i();
         }, children: "Remove" })
       ] }, s.url))
     ] }),
-    /* @__PURE__ */ n(T, { children: [
+    /* @__PURE__ */ n(E, { children: [
       /* @__PURE__ */ t($, { children: "Runs" }),
       e.runs.length === 0 && /* @__PURE__ */ t("div", { style: d, children: "No runs yet." }),
-      e.runs.map((s) => /* @__PURE__ */ n("div", { style: C, children: [
+      e.runs.map((s) => /* @__PURE__ */ n("div", { style: S, children: [
         /* @__PURE__ */ n("b", { children: [
           "#",
           s.id
@@ -386,48 +396,48 @@ function le({ state: e, reload: a }) {
         " · ",
         s.started_at ?? s.requested_at,
         /* @__PURE__ */ t(Z, { r: s }),
-        s.summary && /* @__PURE__ */ t("div", { style: s.status === "abandoned" ? { color: "var(--danger, #f87171)", ...R, whiteSpace: "pre-wrap", wordBreak: "break-word" } : void 0, children: s.summary }),
-        /* @__PURE__ */ t(m, { onClick: () => k(s.id), children: "Show log" }),
-        v === s.id && p && /* @__PURE__ */ t("div", { style: { marginTop: 6 }, children: p.length === 0 ? /* @__PURE__ */ t("span", { style: d, children: "empty" }) : p.map((w) => /* @__PURE__ */ n("div", { style: R, children: [
-          w.at,
+        s.summary && /* @__PURE__ */ t("div", { style: s.status === "abandoned" ? { color: "var(--danger, #f87171)", ...j, whiteSpace: "pre-wrap", wordBreak: "break-word" } : void 0, children: s.summary }),
+        /* @__PURE__ */ t(m, { onClick: () => D(s.id), children: "Show log" }),
+        v === s.id && p && /* @__PURE__ */ t("div", { style: { marginTop: 6 }, children: p.length === 0 ? /* @__PURE__ */ t("span", { style: d, children: "empty" }) : p.map((C) => /* @__PURE__ */ n("div", { style: j, children: [
+          C.at,
           " ",
-          w.event,
+          C.event,
           " ",
-          w.code ?? "",
+          C.code ?? "",
           " ",
-          w.url ?? "",
+          C.url ?? "",
           " ",
-          w.detail ?? ""
-        ] }, w.id)) })
+          C.detail ?? ""
+        ] }, C.id)) })
       ] }, s.id))
     ] }),
-    /* @__PURE__ */ n(T, { children: [
+    /* @__PURE__ */ n(E, { children: [
       /* @__PURE__ */ t($, { children: "Setting" }),
       /* @__PURE__ */ n("label", { children: [
         /* @__PURE__ */ t("span", { style: d, children: "EVENTWEFT repository path (evidence.yaml and its MCP server are found from here)" }),
-        /* @__PURE__ */ t("input", { style: j, value: c, onChange: (s) => y(s.target.value) })
+        /* @__PURE__ */ t("input", { style: A, value: c, onChange: (s) => y(s.target.value) })
       ] }),
       /* @__PURE__ */ t("div", { style: { marginTop: 6 }, children: /* @__PURE__ */ t(m, { onClick: async () => {
-        await l("put", "/settings", { eventweft_path: c }), r("Saved"), a();
+        await l("put", "/settings", { eventweft_path: c }), r("Saved"), i();
       }, children: "Save path" }) })
     ] })
   ] });
 }
-function se({ state: e, reload: a }) {
+function se({ state: e, reload: i }) {
   var _;
-  const { call: l, notify: r } = N(), [o, i] = g(null), p = ((_ = e.counts) == null ? void 0 : _.approved) ?? 0, u = async () => {
+  const { call: l, notify: r } = N(), [o, a] = g(null), p = ((_ = e.counts) == null ? void 0 : _.approved) ?? 0, u = async () => {
     try {
       const c = await l("post", "/export", {});
-      i(c), r("Export written"), a();
+      a(c), r("Export written"), i();
     } catch {
     }
   }, v = (c) => {
-    var y, b, f, E;
-    return /* @__PURE__ */ n("div", { style: C, children: [
-      /* @__PURE__ */ t("div", { style: R, children: c.folder }),
+    var y, b, f, w;
+    return /* @__PURE__ */ n("div", { style: S, children: [
+      /* @__PURE__ */ t("div", { style: j, children: c.folder }),
       /* @__PURE__ */ n("div", { children: [
         "Claims: ",
-        Object.entries(c.claims ?? c.claim_map ?? {}).map(([k, s]) => `${k} ← ${s.proposal_id}`).join(", ")
+        Object.entries(c.claims ?? c.claim_map ?? {}).map(([k, T]) => `${k} ← ${T.proposal_id}`).join(", ")
       ] }),
       /* @__PURE__ */ n("div", { children: [
         "Validation through EVENTWEFT's read_seed: ",
@@ -435,14 +445,14 @@ function se({ state: e, reload: a }) {
         " ",
         /* @__PURE__ */ t("span", { style: d, children: (f = c.validation) == null ? void 0 : f.detail })
       ] }),
-      ((E = c.files) == null ? void 0 : E.patch) && /* @__PURE__ */ n(L, { children: [
+      ((w = c.files) == null ? void 0 : w.patch) && /* @__PURE__ */ n(L, { children: [
         /* @__PURE__ */ t("div", { style: d, children: "Apply it yourself, from your terminal (the Desk will not):" }),
-        /* @__PURE__ */ t("pre", { style: { ...R, whiteSpace: "pre-wrap" }, children: `cd "${e.settings.eventweft_path}" && git apply --check "${c.files.patch}" && git apply "${c.files.patch}"` })
+        /* @__PURE__ */ t("pre", { style: { ...j, whiteSpace: "pre-wrap" }, children: `cd "${e.settings.eventweft_path}" && git apply --check "${c.files.patch}" && git apply "${c.files.patch}"` })
       ] })
     ] }, c.export_id ?? c.id);
   };
   return /* @__PURE__ */ n(L, { children: [
-    /* @__PURE__ */ n(T, { children: [
+    /* @__PURE__ */ n(E, { children: [
       /* @__PURE__ */ t($, { children: "Export approved claims" }),
       /* @__PURE__ */ t("div", { style: d, children: "Writes a YAML block and a patch into the Desk's own storage. The Desk never writes to the EVENTWEFT repository: you apply the patch." }),
       /* @__PURE__ */ t("div", { style: { marginTop: 8 }, children: /* @__PURE__ */ n(m, { disabled: p === 0, onClick: u, children: [
@@ -452,7 +462,7 @@ function se({ state: e, reload: a }) {
       ] }) }),
       o && v(o)
     ] }),
-    /* @__PURE__ */ n(T, { children: [
+    /* @__PURE__ */ n(E, { children: [
       /* @__PURE__ */ t($, { children: "Previous exports" }),
       (e.exports ?? []).length === 0 ? /* @__PURE__ */ t("div", { style: d, children: "None yet." }) : e.exports.map((c) => v({ ...c, export_id: c.id }))
     ] })
@@ -460,14 +470,14 @@ function se({ state: e, reload: a }) {
 }
 function he() {
   var _, c;
-  const { call: e } = N(), [a, l] = g("review"), [r, o] = g(null), [i, p] = g(null), u = A(async () => {
+  const { call: e } = N(), [i, l] = g("review"), [r, o] = g(null), [a, p] = g(null), u = W(async () => {
     try {
       o(await e("get", "/state")), p(null);
     } catch (y) {
-      p(J(y));
+      p(M(y));
     }
   }, [e]);
-  W(() => {
+  q(() => {
     u();
     const y = setInterval(u, 15e3);
     return () => clearInterval(y);
@@ -476,22 +486,22 @@ function he() {
   return /* @__PURE__ */ n(L, { children: [
     /* @__PURE__ */ t(Q, { title: "EVENTWEFT Evidence Desk", subtitle: "A scout drafts claims from watched sources. You approve every change." }),
     /* @__PURE__ */ n("div", { className: "px-6 pb-8 overflow-y-auto flex-1 min-h-0", style: { padding: "0 24px 32px", overflowY: "auto" }, children: [
-      i && /* @__PURE__ */ n("div", { style: { ...C, borderColor: "#a33" }, children: [
+      a && /* @__PURE__ */ n("div", { style: { ...S, borderColor: "#a33" }, children: [
         "Could not reach the Desk backend: ",
-        i
+        a
       ] }),
       r ? /* @__PURE__ */ n(L, { children: [
         /* @__PURE__ */ t(
-          M,
+          Y,
           {
-            value: a,
+            value: i,
             onChange: l,
             tabs: [["review", `Review queue (${v})`], ["watch", "Watch list and runs"], ["export", `Export (${((c = r.counts) == null ? void 0 : c.approved) ?? 0} approved)`]]
           }
         ),
-        a === "review" && /* @__PURE__ */ t(re, { onChanged: u }),
-        a === "watch" && /* @__PURE__ */ t(le, { state: r, reload: u }),
-        a === "export" && /* @__PURE__ */ t(se, { state: r, reload: u })
+        i === "review" && /* @__PURE__ */ t(re, { onChanged: u }),
+        i === "watch" && /* @__PURE__ */ t(le, { state: r, reload: u }),
+        i === "export" && /* @__PURE__ */ t(se, { state: r, reload: u })
       ] }) : /* @__PURE__ */ t("div", { style: d, children: "Loading…" })
     ] })
   ] });

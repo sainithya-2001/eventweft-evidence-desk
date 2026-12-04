@@ -1,6 +1,7 @@
 """Operations on the watch list, runs, snapshots and proposals. The only place statuses change."""
 from __future__ import annotations
 
+import re
 import sqlite3
 from datetime import datetime, timedelta, timezone
 
@@ -82,13 +83,17 @@ def active_run(conn: sqlite3.Connection) -> dict | None:
     return None
 
 
-def request_run(conn: sqlite3.Connection) -> int:
-    """UI 'Run scout now'. Refuses a second run while one is requested or in progress (Requirement 2.3)."""
+def request_run(conn: sqlite3.Connection, reread_all: bool = False) -> int:
+    """UI 'Run scout now'. Refuses a second run while one is requested or in progress (Requirement 2.3).
+
+    reread_all ("Re-read all pages") turns the unchanged-page check off for this one run, and is recorded on the run.
+    """
     conn.execute("BEGIN IMMEDIATE")
     try:
         if active_run(conn):
             raise DeskError("run_in_progress", "a scout run is already in progress")
-        cur = conn.execute("INSERT INTO runs(trigger,status,requested_at) VALUES('manual','requested',?)", (now_iso(),))
+        cur = conn.execute("INSERT INTO runs(trigger,status,requested_at,reread_all) VALUES('manual','requested',?,?)",
+                           (now_iso(), 1 if reread_all else 0))
         conn.execute("COMMIT")
         return cur.lastrowid
     except BaseException:
@@ -113,20 +118,69 @@ def start_run(conn: sqlite3.Connection) -> dict:
             raise DeskError("run_in_progress", f"run {act['id']} is already in progress; do not start another")
         if act:  # requested from the UI
             conn.execute("UPDATE runs SET status='running', started_at=? WHERE id=?", (now_iso(), act["id"]))
-            run_id, trigger = act["id"], "manual"
-        else:
+            run_id, trigger, reread = act["id"], "manual", bool(act.get("reread_all"))
+        else:  # scheduled runs never re-read
             cur = conn.execute("INSERT INTO runs(trigger,status,started_at) VALUES('cron','running',?)", (now_iso(),))
-            run_id, trigger = cur.lastrowid, "cron"
+            run_id, trigger, reread = cur.lastrowid, "cron", False
         conn.execute("COMMIT")
     except BaseException:
         conn.execute("ROLLBACK")
         raise
-    return {"run_id": run_id, "trigger": trigger}
+    return {"run_id": run_id, "trigger": trigger, "reread_all": reread,
+            "unchanged_pages": ("off for this run (Re-read all pages): every page is read in full" if reread else
+                                "on: fetch_page marks a page unchanged when its hash equals the last finished run's; "
+                                "do not draft from it, the Desk refuses those proposals")}
 
 
-def log(conn, run_id, event, code=None, detail=None, url=None, http_status=None) -> None:
-    conn.execute("INSERT INTO run_log(run_id,at,url,event,code,detail,http_status) VALUES(?,?,?,?,?,?,?)",
-                 (run_id, now_iso(), url, event, code, detail, http_status))
+def log(conn, run_id, event, code=None, detail=None, url=None, http_status=None, content_hash=None) -> None:
+    conn.execute("INSERT INTO run_log(run_id,at,url,event,code,detail,http_status,content_hash) VALUES(?,?,?,?,?,?,?,?)",
+                 (run_id, now_iso(), url, event, code, detail, http_status, content_hash))
+
+
+SHORT_HASH = 12  # the prefix shown to people, and the only part older run_log rows kept (in their detail text)
+_DETAIL_HASH = re.compile(r"sha256 ([0-9a-f]{12})\b")
+
+
+def previous_read(conn: sqlite3.Connection, run_id: int | None, url: str) -> dict | None:
+    """What the last *finished* run (other than this one) that tried this URL got: its hash, or that it failed.
+
+    {"run_id", "hash"} when that run read the page (hash is the full SHA-256, or the 12-character prefix for rows
+    logged before the full hash was kept), {"run_id", "failed": True} when that run only failed on it, else None.
+    """
+    rows = conn.execute(
+        "SELECT l.run_id, l.event, l.content_hash, l.detail FROM run_log l JOIN runs r ON r.id = l.run_id "
+        "WHERE l.url=? AND r.status='finished' AND l.run_id IS NOT ? AND l.event IN ('fetched','fetch_failed') "
+        "ORDER BY l.run_id DESC, l.id DESC", (url, run_id)).fetchall()
+    if not rows:
+        return None
+    last = [r for r in rows if r["run_id"] == rows[0]["run_id"]]
+    for r in last:  # newest first within that run
+        if r["event"] == "fetched":
+            m = _DETAIL_HASH.search(r["detail"] or "")
+            h = r["content_hash"] or (m.group(1) if m else None)
+            if h:
+                return {"run_id": r["run_id"], "hash": h}
+    return {"run_id": rows[0]["run_id"], "failed": True}
+
+
+def _same_hash(previous: str, current: str) -> bool:
+    return current == previous if len(previous) > SHORT_HASH else current.startswith(previous)
+
+
+def _run_rereads(conn: sqlite3.Connection, run_id: int | None) -> bool:
+    if run_id is None:
+        return False
+    row = conn.execute("SELECT reread_all FROM runs WHERE id=?", (run_id,)).fetchone()
+    return bool(row and row["reread_all"])
+
+
+def unchanged_in_run(conn: sqlite3.Connection, run_id: int | None, url: str) -> str | None:
+    """The short hash if this run marked the URL unchanged, else None."""
+    if run_id is None:
+        return None
+    row = conn.execute("SELECT content_hash FROM run_log WHERE run_id=? AND url=? AND event='fetched' AND code='unchanged' "
+                       "ORDER BY id DESC LIMIT 1", (run_id, url)).fetchone()
+    return (row["content_hash"] or "")[:SHORT_HASH] if row else None
 
 
 def run_counters(conn: sqlite3.Connection, run_id: int) -> dict:
@@ -137,18 +191,23 @@ def run_counters(conn: sqlite3.Connection, run_id: int) -> dict:
     """
     rows = conn.execute("SELECT url, event, code, http_status FROM run_log WHERE run_id=? ORDER BY id", (run_id,)).fetchall()
     read = list(dict.fromkeys(r["url"] for r in rows if r["event"] == "fetched"))
+    changed = {r["url"] for r in rows if r["event"] == "fetched" and r["code"] != "unchanged"}
+    unchanged = [u for u in dict.fromkeys(r["url"] for r in rows if r["event"] == "fetched" and r["code"] == "unchanged")
+                 if u not in changed]
     failed: dict[str, dict] = {}
     for r in rows:
         if r["event"] == "fetch_failed" and r["url"] not in read:
             failed[r["url"]] = {"url": r["url"], "code": r["code"], "http_status": r["http_status"]}  # last failure wins
     refused = lambda code: sum(1 for r in rows if r["event"] == "skipped" and r["code"] == code)  # noqa: E731
     return {
-        "pages_read": len(read),
+        "pages_read": len(read),  # includes unchanged pages: they were fetched
+        "pages_unchanged": len(unchanged),
         "pages_failed": len(failed),
         "pages_failed_detail": list(failed.values()),
         "queued": conn.execute("SELECT COUNT(*) FROM proposals WHERE run_id=?", (run_id,)).fetchone()[0],
         "refused_already_proposed": refused("already_proposed"),
         "refused_already_in_evidence": refused("already_in_evidence"),
+        "refused_page_unchanged": refused("page_unchanged"),
         "rejected_by_guardrails": sum(1 for r in rows if r["event"] == "rejected"),
     }
 
@@ -165,26 +224,30 @@ def counters_sentence(c: dict) -> str:
         for f in c["pages_failed_detail"]:
             by_label[_failure_label(f)] = by_label.get(_failure_label(f), 0) + 1
         failed = " (" + ", ".join(f"{label} x{n}" for label, n in by_label.items()) + ")"
-    return (f"Pages read {c['pages_read']}; pages failed {c['pages_failed']}{failed}; queued {c['queued']}; "
+    reread = " Re-read all pages: on (unchanged check off for this run)." if c.get("reread_all") else ""
+    return (f"Pages read {c['pages_read']}; pages unchanged {c['pages_unchanged']}; pages failed {c['pages_failed']}{failed}; "
+            f"queued {c['queued']}; "
             f"refused as already proposed {c['refused_already_proposed']}; "
             f"refused as already in evidence {c['refused_already_in_evidence']}; "
-            f"rejected by guardrails {c['rejected_by_guardrails']}.")
+            f"refused as page unchanged {c['refused_page_unchanged']}; "
+            f"rejected by guardrails {c['rejected_by_guardrails']}.{reread}")
 
 
 def finish_run(conn: sqlite3.Connection, run_id: int, summary: str = "") -> dict:
     row = conn.execute("SELECT * FROM runs WHERE id=?", (run_id,)).fetchone()
     if not row:
         raise DeskError("unknown_run", f"no run {run_id}")
-    c = run_counters(conn, run_id)
+    c = {**run_counters(conn, run_id), "reread_all": bool(row["reread_all"])}
     note = (summary or "").strip()
     full = counters_sentence(c) + (f" Scout's note: {note}" if note else "")
-    skipped = c["refused_already_proposed"] + c["refused_already_in_evidence"]
+    skipped = c["refused_already_proposed"] + c["refused_already_in_evidence"] + c["refused_page_unchanged"]
     conn.execute(
         "UPDATE runs SET status='finished', finished_at=?, summary=?, urls_checked=?, urls_failed=?, queued=?, rejected=?, skipped=?, "
-        "pages_read=?, pages_failed=?, pages_failed_detail=?, refused_already_proposed=?, refused_already_in_evidence=? WHERE id=?",
+        "pages_read=?, pages_failed=?, pages_failed_detail=?, refused_already_proposed=?, refused_already_in_evidence=?, "
+        "pages_unchanged=?, refused_page_unchanged=? WHERE id=?",
         (now_iso(), full[:2000], c["pages_read"] + c["pages_failed"], c["pages_failed"], c["queued"], c["rejected_by_guardrails"],
          skipped, c["pages_read"], c["pages_failed"], dumps(c["pages_failed_detail"]), c["refused_already_proposed"],
-         c["refused_already_in_evidence"], run_id))
+         c["refused_already_in_evidence"], c["pages_unchanged"], c["refused_page_unchanged"], run_id))
     out = _run_row(conn.execute("SELECT * FROM runs WHERE id=?", (run_id,)).fetchone())
     return {**out, "counters": c,
             "report_these_counts": "Quote the counters above and this run's summary as given. Do not count for yourself."}
@@ -212,10 +275,22 @@ def fetch_and_store(conn: sqlite3.Connection, run_id: int | None, url: str, **fe
         "INSERT INTO snapshots(url,fetched_at,final_url,http_status,content_type,content_hash,text,truncated) VALUES(?,?,?,?,?,?,?,?)",
         (url, now_iso(), got.final_url, got.http_status, got.content_type, got.content_hash, got.text, int(got.truncated)))
     snap_id = cur.lastrowid
-    conn.execute("UPDATE watchlist SET last_checked_at=?, last_status='fetched', last_error=NULL, last_snapshot_id=? WHERE url=?",
-                 (now_iso(), snap_id, url))
-    log(conn, run_id, "fetched", None, f"{len(got.text)} characters, sha256 {got.content_hash[:12]}", url)
-    return {"snapshot_id": snap_id, "url": url, "final_url": got.final_url, "content_hash": got.content_hash, "text": got.text}
+    # Unchanged: the page's hash equals what the last finished run that tried this URL read. A page that run failed
+    # on, or that no finished run has read, counts as changed. "Re-read all pages" turns the check off for the run.
+    prev = None if _run_rereads(conn, run_id) else previous_read(conn, run_id, url)
+    unchanged = bool(prev and prev.get("hash") and _same_hash(prev["hash"], got.content_hash))
+    short = got.content_hash[:SHORT_HASH]
+    conn.execute("UPDATE watchlist SET last_checked_at=?, last_status=?, last_error=NULL, last_snapshot_id=?, last_content_hash=? WHERE url=?",
+                 (now_iso(), "unchanged" if unchanged else "fetched", snap_id, got.content_hash, url))
+    detail = f"{len(got.text)} characters, sha256 {short}" + (f"; unchanged since run {prev['run_id']}" if unchanged else "")
+    log(conn, run_id, "fetched", "unchanged" if unchanged else None, detail, url, content_hash=got.content_hash)
+    out = {"snapshot_id": snap_id, "url": url, "final_url": got.final_url, "content_hash": got.content_hash, "text": got.text,
+           "unchanged": unchanged}
+    if unchanged:
+        out.update(text="", unchanged_since_run=prev["run_id"],
+                   note=f"page_unchanged:{short}: same content as run {prev['run_id']} read. Do not draft from this page; "
+                        "the Desk refuses proposals for it in this run. Go to the next URL.")
+    return out
 
 
 # ---- proposals -------------------------------------------------------------------------------
@@ -281,6 +356,12 @@ def submit(conn: sqlite3.Connection, run_id: int | None, snapshot_id: int, propo
            ground_stop_raw=eventweft_client.ground_stop_raw) -> dict:
     snap = _snapshot(conn, snapshot_id)
     url = snap["url"]
+    short = unchanged_in_run(conn, run_id, url)
+    if short is not None:  # first: nothing drafted from an unchanged page is considered, whatever else it gets right
+        reason = f"page_unchanged:{short}"
+        log(conn, run_id, "skipped", "page_unchanged", f"{reason}; the page is the same as the last finished run read", url)
+        raise DeskError("page_unchanged", f"{reason}: this page has not changed since the last finished run; do not draft from it",
+                        [{"reason": reason, "url": url}])
     violations = guardrails.check_proposal(proposal, snap["text"], url)
     if violations:
         detail = "; ".join(f"{v.code}: {v.message}" for v in violations)
@@ -331,6 +412,9 @@ def submit(conn: sqlite3.Connection, run_id: int | None, snapshot_id: int, propo
         new_id = pid(cur.lastrowid)
         _event(conn, new_id, "created", {"run_id": run_id, "snapshot_id": snapshot_id, "content_hash": snap["content_hash"],
                                           "duplicates": flags, "scout_tools": checks["scout"]["tools_called"]})
+        # Logged in the same transaction as the insert. Before this, only skips and rejections reached the run log.
+        flagged = f"; flagged as a duplicate of {', '.join(dict.fromkeys(f['claim_id'] for f in flags))}" if flags else ""
+        log(conn, run_id, "queued", None, f"queued {new_id}{flagged}", url)
         conn.execute("COMMIT")
     except BaseException:
         conn.execute("ROLLBACK")

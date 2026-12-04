@@ -44,9 +44,12 @@ function RunCounters({ r }: { r: Json }) {
   const failed: Json[] = r.pages_failed_detail ?? []
   return (
     <div style={muted}>
-      pages read {r.pages_read} · pages failed {r.pages_failed}
+      {/* runs 6 to 8 predate the unchanged check: their unchanged counts are NULL, shown as "–" */}
+      pages read {r.pages_read} · unchanged {r.pages_unchanged ?? '–'} · failed {r.pages_failed}
       {failed.length > 0 && ` (${failed.map(f => `${f.http_status ? `HTTP ${f.http_status}` : f.code}: ${hostOf(f.url)}`).join(', ')})`}
-      {' · '}queued {r.queued} · refused as already proposed {r.refused_already_proposed} · refused as already in evidence {r.refused_already_in_evidence} · rejected by guardrails {r.rejected}
+      {' · '}queued {r.queued} · refused as already proposed {r.refused_already_proposed} · refused as already in evidence {r.refused_already_in_evidence}
+      {' · '}refused as page unchanged {r.refused_page_unchanged ?? '–'} · rejected by guardrails {r.rejected}
+      {!!r.reread_all && <span style={{ ...chip('#5a4a2e'), marginLeft: 6 }}>re-read all pages</span>}
     </div>
   )
 }
@@ -259,7 +262,16 @@ function Watch({ state, reload }: { state: Json; reload: () => void }) {
   const [path, setPath] = useState<string>(state.settings.eventweft_path)
   const active = state.run_active
   const add = async () => { try { await call('post', '/watchlist', { url }); setUrl(''); reload() } catch { /* shown */ } }
-  const run = async () => { try { await call('post', '/run', {}); notify('Scout run requested') } catch { /* message shown by call() */ } reload() }
+  // Off by default, and reset after each request: it applies to one run only.
+  const [rereadAll, setRereadAll] = useState(false)
+  const run = async () => {
+    try {
+      await call('post', '/run', { reread_all: rereadAll })
+      notify(rereadAll ? 'Scout run requested (re-reading all pages)' : 'Scout run requested')
+      setRereadAll(false)
+    } catch { /* message shown by call() */ }
+    reload()
+  }
   const openLog = async (id: number) => { setLogRun(id); setLog((await call('get', `/runs/${id}/log`)).log) }
   return (
     <>
@@ -267,7 +279,11 @@ function Watch({ state, reload }: { state: Json; reload: () => void }) {
         <CardTitle>Scout</CardTitle>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
           <Btn disabled={!!active} onClick={run}>{active ? 'Run in progress…' : 'Run scout now'}</Btn>
-          <span style={muted}>Also runs daily at 06:00 local time.</span>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }} title="Normally a page with the same SHA-256 as the last finished run is skipped. Tick to read every page in full for this one run.">
+            <input type="checkbox" checked={rereadAll} disabled={!!active} onChange={e => setRereadAll(e.target.checked)} />
+            Re-read all pages
+          </label>
+          <span style={muted}>Also runs daily at 06:00 local time. Unchanged pages are skipped unless you tick Re-read.</span>
         </div>
       </Card>
       <Card>

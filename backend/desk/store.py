@@ -54,8 +54,11 @@ def connect() -> sqlite3.Connection:
 # here. NULL in an older row means "not recorded" (runs before the Desk kept these counters), not zero.
 ADDED_COLUMNS = {
     "runs": [("pages_read", "INTEGER"), ("pages_failed", "INTEGER"), ("pages_failed_detail", "TEXT"),
-             ("refused_already_proposed", "INTEGER"), ("refused_already_in_evidence", "INTEGER")],
-    "run_log": [("http_status", "INTEGER")],
+             ("refused_already_proposed", "INTEGER"), ("refused_already_in_evidence", "INTEGER"),
+             ("pages_unchanged", "INTEGER"), ("refused_page_unchanged", "INTEGER"),
+             ("reread_all", "INTEGER NOT NULL DEFAULT 0")],  # 1 when "Re-read all pages" was ticked for this run
+    "run_log": [("http_status", "INTEGER"), ("content_hash", "TEXT")],  # content_hash: full SHA-256, on 'fetched' rows
+    "watchlist": [("last_content_hash", "TEXT")],
 }
 
 

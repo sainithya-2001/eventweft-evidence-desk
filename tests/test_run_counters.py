@@ -89,8 +89,9 @@ def test_counters_are_stored_on_the_run_and_shown_in_state(conn, fake_fetch):
 def test_summary_quotes_the_desk_counts_not_the_scout_count(conn, fake_fetch):
     _, done = run6_like(conn)
     s = done["summary"]
-    assert s.startswith("Pages read 3; pages failed 3 (HTTP 403 x2, timeout x1); queued 2; refused as already proposed 2; "
-                        "refused as already in evidence 1; rejected by guardrails 1.")
+    assert s.startswith("Pages read 3; pages unchanged 0; pages failed 3 (HTTP 403 x2, timeout x1); queued 2; "
+                        "refused as already proposed 2; refused as already in evidence 1; refused as page unchanged 0; "
+                        "rejected by guardrails 1.")
     assert s.endswith("Scout's note: Read 9 pages and refused 6.")  # kept, labelled as the scout's, after the Desk's counts
 
 

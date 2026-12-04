@@ -121,7 +121,10 @@ def route(conn, method: str, path: str, query: dict, data: dict, run_scout) -> t
         if method == "POST" and action == "edit":
             return 200, proposals.edit(conn, pid, data)
     if method == "POST" and path == "/api/run":
-        run_id = proposals.request_run(conn)
+        reread = data.get("reread_all", False)
+        if not isinstance(reread, bool):
+            raise DeskError("bad_request", "reread_all must be true or false")
+        run_id = proposals.request_run(conn, reread_all=reread)
         try:
             started = run_scout()
         except gateway.GatewayError as exc:

@@ -34,13 +34,18 @@ These are enforced by the Desk backend as well. A proposal that breaks 1 to 4 is
    "17 stated minutes between the 8:50 a.m. and 9:07 a.m. statements"). "Modelled" (or "modeled") describes only output
    of the EVENTWEFT model, such as a ground-stop candidate from `get_ground_stop_candidates`. Do not use it for anything
    a source says.
+9. **Do not mine unchanged pages.** When `fetch_page` returns `unchanged: true`, the page has the same SHA-256 as the last
+   finished run read, and everything worth proposing from it has been proposed. It returns no text. Do not draft from
+   it, from memory or from an earlier snapshot; go to the next URL. The Desk refuses any proposal for that URL in this
+   run as `page_unchanged:<short hash>`. A person can tick "Re-read all pages" on Run scout now to read every page for
+   one run; `start_run` then says the check is off.
 
 ## Procedure
 
 1. `start_run`. If it says a run is in progress, stop.
 2. `list_watchlist`.
-3. For each URL: `fetch_page`. If `next_offset` is not null, call again with that offset until you have read the page.
-   Keep the `snapshot_id`.
+3. For each URL: `fetch_page`. If it returns `unchanged: true`, go to the next URL (guardrail 9). Otherwise, if
+   `next_offset` is not null, call again with that offset until you have read the page. Keep the `snapshot_id`.
 4. Find statements worth a claim: who said or did what, and when, stated by the page. Prefer statements with a stated
    time. Skip opinion, background and anything you would have to infer.
 5. For each, draft a proposal in EVENTWEFT's claim format:
