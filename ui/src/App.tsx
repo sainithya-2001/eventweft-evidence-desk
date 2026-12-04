@@ -34,6 +34,27 @@ function useDesk() {
   return { call, notify }
 }
 
+// The Desk's own counts for a run (computed by finish_run, never by the agent). Runs from before the Desk kept
+// them have NULL counters and show the older, coarser line.
+function RunCounters({ r }: { r: Json }) {
+  if (r.pages_read == null) {
+    if (r.status !== 'finished') return null
+    return <div style={muted}>URLs checked {r.urls_checked} (failed {r.urls_failed}) · queued {r.queued} · rejected by guardrails {r.rejected} · skipped {r.skipped} <i>(older run: no per-run counters)</i></div>
+  }
+  const failed: Json[] = r.pages_failed_detail ?? []
+  return (
+    <div style={muted}>
+      pages read {r.pages_read} · pages failed {r.pages_failed}
+      {failed.length > 0 && ` (${failed.map(f => `${f.http_status ? `HTTP ${f.http_status}` : f.code}: ${hostOf(f.url)}`).join(', ')})`}
+      {' · '}queued {r.queued} · refused as already proposed {r.refused_already_proposed} · refused as already in evidence {r.refused_already_in_evidence} · rejected by guardrails {r.rejected}
+    </div>
+  )
+}
+
+function hostOf(url: string): string {
+  try { return new URL(url).host } catch { return url }
+}
+
 function Tabs({ tabs, value, onChange }: { tabs: [string, string][]; value: string; onChange: (v: string) => void }) {
   return (
     <div style={{ display: 'flex', gap: 6, margin: '0 0 12px' }}>
@@ -262,7 +283,7 @@ function Watch({ state, reload }: { state: Json; reload: () => void }) {
         {state.runs.map((r: Json) => (
           <div key={r.id} style={box}>
             <b>#{r.id}</b> {r.trigger} · {r.status} · {r.started_at ?? r.requested_at}
-            <div style={muted}>URLs checked {r.urls_checked} (failed {r.urls_failed}) · queued {r.queued} · rejected by guardrails {r.rejected} · skipped {r.skipped}</div>
+            <RunCounters r={r} />
             {r.summary && <div style={r.status === 'abandoned' ? { color: 'var(--danger, #f87171)', ...mono, whiteSpace: 'pre-wrap', wordBreak: 'break-word' } : undefined}>{r.summary}</div>}
             <Btn onClick={() => openLog(r.id)}>Show log</Btn>
             {logRun === r.id && log && <div style={{ marginTop: 6 }}>{log.length === 0 ? <span style={muted}>empty</span> : log.map(l => <div key={l.id} style={mono}>{l.at} {l.event} {l.code ?? ''} {l.url ?? ''} {l.detail ?? ''}</div>)}</div>}

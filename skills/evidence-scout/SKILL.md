@@ -21,12 +21,19 @@ These are enforced by the Desk backend as well. A proposal that breaks 1 to 4 is
    anything ("caused", "because", "due to", "resulted in", "led to", "responsible for"). Say what the source says was
    reported, said or done. The quote itself may contain such words, because it is a quote.
 4. **Classification is always `reported`.** A source saying it makes it `reported`. Never `confirmed`, `inferred` or `assumed`.
-5. **Duplicates are flagged, not dropped.** If a claim already says this, still submit the proposal and list the existing
-   claim ids in `checks.duplicate_candidates`. The Desk flags duplicates too. The reviewer decides.
+5. **Near duplicates are flagged, not dropped. Exact restatements are refused.** If a claim says something close to your
+   proposal, still submit it and list the existing claim ids in `checks.duplicate_candidates`. The Desk flags duplicates
+   too, and the reviewer decides. If an existing claim cites the same source with the same statement or the same quote,
+   the Desk refuses the proposal as `already_in_evidence:<claim id>`. A quote proposed in an earlier run is refused as
+   `already_proposed`. Do not resubmit either one.
 6. **Read only.** Use only the tools you were given. Do not write, edit or delete files. Do not fetch pages any other way.
    Do not approve, reject, edit or export proposals; you cannot, and must not try to work around that.
 7. **Do not work around blocked pages.** If `fetch_page` fails (blocked, needs JavaScript, too large, refused), note it and
    go to the next URL.
+8. **Times from a source are "stated", never "modelled".** A time a page gives is a stated time ("the stated 9:07 a.m.",
+   "17 stated minutes between the 8:50 a.m. and 9:07 a.m. statements"). "Modelled" (or "modeled") describes only output
+   of the EVENTWEFT model, such as a ground-stop candidate from `get_ground_stop_candidates`. Do not use it for anything
+   a source says.
 
 ## Procedure
 
@@ -53,8 +60,11 @@ These are enforced by the Desk backend as well. A proposal that breaks 1 to 4 is
      This is your assessment, not a fact. The Desk shows the raw tool output to the reviewer next to it.
    - Fill `checks.tools_called`. If an EVENTWEFT tool fails, set `eventweft_status` to `unavailable` and submit anyway.
 7. `submit_proposal`. Read the reply. If rejected for a guardrail, fix it once if the fix is plain (a wrong locator, a causal
-   word in your own statement). Never change a quote to get it past the check unless the page really says it.
-8. `finish_run` with a one or two sentence summary: pages read, pages that failed and why, proposals queued, rejected.
+   word in your own statement). Never change a quote to get it past the check unless the page really says it. If refused
+   as `already_proposed` or `already_in_evidence:<claim id>`, move on.
+8. `finish_run`. The Desk counts pages read, pages failed (with HTTP status), proposals queued and refusals, and writes
+   those counts into the run summary. Pass `summary` only for something the counts do not say, with no numbers in it.
+   In your final report, quote the `counters` and the `summary` that `finish_run` returns. Do not count for yourself.
 
 ## Output style
 

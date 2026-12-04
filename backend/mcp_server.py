@@ -42,7 +42,9 @@ TOOLS = [
     {"name": "submit_proposal",
      "description": "Queue one proposed claim for human review. The backend rejects it if the quote is not verbatim in the "
                     "snapshot text, if there is no locator, if the classification is not 'reported', or if text/uncertainty_note "
-                    "use causal language. Duplicates are flagged, not dropped.",
+                    "use causal language. It refuses a quote already proposed (already_proposed) and a proposal whose text or "
+                    "excerpt exactly equals an EVENTWEFT claim from the same source (already_in_evidence:<claim id>); do not "
+                    "resubmit those. Near matches are flagged as duplicates and queued.",
      "inputSchema": {"type": "object", "properties": {
          "snapshot_id": {"type": "integer"},
          "text": {"type": "string", "description": "the statement, in EVENTWEFT claim style; says what the source says"},
@@ -62,8 +64,11 @@ TOOLS = [
                  "boundary": {"enum": ["start", "end"]},
                  "candidate": {"type": "string"}, "reason": {"type": "string"}}}}}},
          "required": ["snapshot_id", "text", "excerpt", "locator", "source", "classification", "confidence"]}},
-    {"name": "finish_run", "description": "End the run. Counts are computed by the Desk. Give a one or two sentence summary.",
-     "inputSchema": {"type": "object", "properties": {"summary": {"type": "string"}}}},
+    {"name": "finish_run",
+     "description": "End the run. The Desk counts pages read, pages failed (with HTTP status), proposals queued and refusals, "
+                    "and writes those counts into the run summary itself. Returns them in `counters`; quote them, do not count "
+                    "for yourself. `summary` is an optional note without numbers, for anything the counts do not say.",
+     "inputSchema": {"type": "object", "properties": {"summary": {"type": "string", "description": "a short note; no counts"}}}},
 ]
 
 state: dict = {"run_id": None}

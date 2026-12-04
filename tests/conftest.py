@@ -19,6 +19,10 @@ NEW_URL = "https://example.org/news/notam-follow-up"
 # EVENTWEFT data/seed/evidence.yaml at commit 8e43727 (claims C01-C12). Every test reads this copy, never the live file,
 # except the skip-if-absent numbering test in test_export_schema.py.
 FIXTURE_EVIDENCE = ROOT / "tests" / "fixtures" / "evidence_12_claims.yaml"
+# From the pinned fixture: C01 (start) and C02 (end) cite the same testimony page and the same paragraph.
+C01_EXCERPT = "I ordered a ground stop at approximately 7:15 a.m. EST"
+C02_EXCERPT = "I lifted the ground stop at 9:07 a.m. EST on January 11, 2023"
+TESTIMONY_LOCATOR = 'section "NOTAM Service Interruption and Response", paragraph 2'
 
 FILLER = " ".join(f"Background sentence number {i} describes routine facts about the national airspace system." for i in range(8))
 PAGE = (
@@ -57,7 +61,9 @@ def evidence():
 def base_proposal(**over):
     p = {
         "text": "FAA Acting Administrator Billy Nolen told the committee he ordered the ground stop at approximately 7:15 a.m. EST.",
-        "excerpt": "I ordered a ground stop at approximately 7:15 a.m. EST",
+        # Contains C01's quote, so it is a near match (excerpt_overlap): flagged and queued. C01's exact quote from the
+        # same source would be refused as already_in_evidence:C01; tests that want that pass C01_EXCERPT.
+        "excerpt": "Billy Nolen told the committee: I ordered a ground stop at approximately 7:15 a.m. EST",
         "locator": 'section "NOTAM Service Interruption and Response", paragraph 1',
         "source": {"publisher": "Federal Aviation Administration", "title": "NOTAM testimony", "url": FAA_URL,
                    "published_on": "2023-02-15", "source_type": "primary"},

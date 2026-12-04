@@ -19,7 +19,7 @@
     {
       "name": "evidence-scout-daily",
       "cron_expr": "0 6 * * *",
-      "message": "Run the Evidence Scout over the whole watch list now. Follow the evidence-scout skill: start_run, list_watchlist, fetch_page for each URL, check each draft against EVENTWEFT, submit_proposal, finish_run. Report pages read, pages that failed, proposals queued, proposals rejected and which were flagged as duplicates.",
+      "message": "Run the Evidence Scout over the whole watch list now. Follow the evidence-scout skill: start_run, list_watchlist, fetch_page for each URL, check each draft against EVENTWEFT, submit_proposal, finish_run. Report the counters and summary finish_run returns, word for word, then which queued proposals were flagged as duplicates. Do not count anything yourself.",
       "agent": "evidence-scout"
     }
   ],

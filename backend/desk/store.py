@@ -46,7 +46,29 @@ def connect() -> sqlite3.Connection:
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA busy_timeout=15000")
     conn.executescript(SCHEMA)
+    _add_missing_columns(conn)
     return conn
+
+
+# Columns added after the first release. CREATE TABLE IF NOT EXISTS leaves an existing table alone, so they are added
+# here. NULL in an older row means "not recorded" (runs before the Desk kept these counters), not zero.
+ADDED_COLUMNS = {
+    "runs": [("pages_read", "INTEGER"), ("pages_failed", "INTEGER"), ("pages_failed_detail", "TEXT"),
+             ("refused_already_proposed", "INTEGER"), ("refused_already_in_evidence", "INTEGER")],
+    "run_log": [("http_status", "INTEGER")],
+}
+
+
+def _add_missing_columns(conn: sqlite3.Connection) -> None:
+    for table, cols in ADDED_COLUMNS.items():
+        have = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}
+        for name, kind in cols:
+            if name not in have:
+                try:
+                    conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")
+                except sqlite3.OperationalError as exc:  # another connection added it first
+                    if "duplicate column" not in str(exc).lower():
+                        raise
 
 
 def dumps(v) -> str:

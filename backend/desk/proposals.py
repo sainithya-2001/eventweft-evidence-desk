@@ -124,22 +124,76 @@ def start_run(conn: sqlite3.Connection) -> dict:
     return {"run_id": run_id, "trigger": trigger}
 
 
-def log(conn, run_id, event, code=None, detail=None, url=None) -> None:
-    conn.execute("INSERT INTO run_log(run_id,at,url,event,code,detail) VALUES(?,?,?,?,?,?)",
-                 (run_id, now_iso(), url, event, code, detail))
+def log(conn, run_id, event, code=None, detail=None, url=None, http_status=None) -> None:
+    conn.execute("INSERT INTO run_log(run_id,at,url,event,code,detail,http_status) VALUES(?,?,?,?,?,?,?)",
+                 (run_id, now_iso(), url, event, code, detail, http_status))
+
+
+def run_counters(conn: sqlite3.Connection, run_id: int) -> dict:
+    """The run's counts, from the Desk's own records (run_log and proposals), never from the agent.
+
+    Pages are counted once per URL: fetch_page re-fetches for each chunk, and a URL that failed and then
+    fetched counts as read. Refusals are counted per refused submission.
+    """
+    rows = conn.execute("SELECT url, event, code, http_status FROM run_log WHERE run_id=? ORDER BY id", (run_id,)).fetchall()
+    read = list(dict.fromkeys(r["url"] for r in rows if r["event"] == "fetched"))
+    failed: dict[str, dict] = {}
+    for r in rows:
+        if r["event"] == "fetch_failed" and r["url"] not in read:
+            failed[r["url"]] = {"url": r["url"], "code": r["code"], "http_status": r["http_status"]}  # last failure wins
+    refused = lambda code: sum(1 for r in rows if r["event"] == "skipped" and r["code"] == code)  # noqa: E731
+    return {
+        "pages_read": len(read),
+        "pages_failed": len(failed),
+        "pages_failed_detail": list(failed.values()),
+        "queued": conn.execute("SELECT COUNT(*) FROM proposals WHERE run_id=?", (run_id,)).fetchone()[0],
+        "refused_already_proposed": refused("already_proposed"),
+        "refused_already_in_evidence": refused("already_in_evidence"),
+        "rejected_by_guardrails": sum(1 for r in rows if r["event"] == "rejected"),
+    }
+
+
+def _failure_label(f: dict) -> str:
+    return f"HTTP {f['http_status']}" if f.get("http_status") else str(f.get("code") or "failed")
+
+
+def counters_sentence(c: dict) -> str:
+    """The counts as one sentence. The stored summary starts with this, so the counts in it are the Desk's."""
+    failed = ""
+    if c["pages_failed_detail"]:
+        by_label: dict[str, int] = {}
+        for f in c["pages_failed_detail"]:
+            by_label[_failure_label(f)] = by_label.get(_failure_label(f), 0) + 1
+        failed = " (" + ", ".join(f"{label} x{n}" for label, n in by_label.items()) + ")"
+    return (f"Pages read {c['pages_read']}; pages failed {c['pages_failed']}{failed}; queued {c['queued']}; "
+            f"refused as already proposed {c['refused_already_proposed']}; "
+            f"refused as already in evidence {c['refused_already_in_evidence']}; "
+            f"rejected by guardrails {c['rejected_by_guardrails']}.")
 
 
 def finish_run(conn: sqlite3.Connection, run_id: int, summary: str = "") -> dict:
     row = conn.execute("SELECT * FROM runs WHERE id=?", (run_id,)).fetchone()
     if not row:
         raise DeskError("unknown_run", f"no run {run_id}")
-    q = conn.execute("SELECT COUNT(*) FROM proposals WHERE run_id=?", (run_id,)).fetchone()[0]
-    cnt = {k: conn.execute("SELECT COUNT(*) FROM run_log WHERE run_id=? AND event=?", (run_id, k)).fetchone()[0]
-           for k in ("fetched", "fetch_failed", "rejected", "skipped")}
-    conn.execute("UPDATE runs SET status='finished', finished_at=?, summary=?, urls_checked=?, urls_failed=?, queued=?, rejected=?, skipped=? WHERE id=?",
-                 (now_iso(), (summary or "")[:2000], cnt["fetched"] + cnt["fetch_failed"], cnt["fetch_failed"], q,
-                  cnt["rejected"], cnt["skipped"], run_id))
-    return dict(conn.execute("SELECT * FROM runs WHERE id=?", (run_id,)).fetchone())
+    c = run_counters(conn, run_id)
+    note = (summary or "").strip()
+    full = counters_sentence(c) + (f" Scout's note: {note}" if note else "")
+    skipped = c["refused_already_proposed"] + c["refused_already_in_evidence"]
+    conn.execute(
+        "UPDATE runs SET status='finished', finished_at=?, summary=?, urls_checked=?, urls_failed=?, queued=?, rejected=?, skipped=?, "
+        "pages_read=?, pages_failed=?, pages_failed_detail=?, refused_already_proposed=?, refused_already_in_evidence=? WHERE id=?",
+        (now_iso(), full[:2000], c["pages_read"] + c["pages_failed"], c["pages_failed"], c["queued"], c["rejected_by_guardrails"],
+         skipped, c["pages_read"], c["pages_failed"], dumps(c["pages_failed_detail"]), c["refused_already_proposed"],
+         c["refused_already_in_evidence"], run_id))
+    out = _run_row(conn.execute("SELECT * FROM runs WHERE id=?", (run_id,)).fetchone())
+    return {**out, "counters": c,
+            "report_these_counts": "Quote the counters above and this run's summary as given. Do not count for yourself."}
+
+
+def _run_row(r: sqlite3.Row) -> dict:
+    d = dict(r)
+    d["pages_failed_detail"] = loads(d.get("pages_failed_detail"))
+    return d
 
 
 # ---- fetching --------------------------------------------------------------------------------
@@ -152,7 +206,7 @@ def fetch_and_store(conn: sqlite3.Connection, run_id: int | None, url: str, **fe
         if exc.code != "not_on_watch_list":
             conn.execute("UPDATE watchlist SET last_checked_at=?, last_status=?, last_error=? WHERE url=?",
                          (now_iso(), exc.code, exc.message, url))
-            log(conn, run_id, "fetch_failed", exc.code, exc.message, url)
+            log(conn, run_id, "fetch_failed", exc.code, exc.message, url, getattr(exc, "http_status", None))
         raise DeskError(exc.code, exc.message) from None
     cur = conn.execute(
         "INSERT INTO snapshots(url,fetched_at,final_url,http_status,content_type,content_hash,text,truncated) VALUES(?,?,?,?,?,?,?,?)",
@@ -219,6 +273,15 @@ def submit(conn: sqlite3.Connection, run_id: int | None, snapshot_id: int, propo
         if normalize(r["excerpt"]) == key and loads(r["source"]).get("url") == url:
             log(conn, run_id, "skipped", "already_proposed", f"same quote as {pid(r['num'])}", url)
             raise DeskError("already_proposed", f"this quote for this URL is already proposed as {pid(r['num'])}")
+    try:
+        hit = duplicates.already_in_evidence(proposal, evidence_ref.load())
+    except evidence_ref.EvidenceUnavailable:
+        hit = None  # cannot tell; _duplicate_check below records why, and the reviewer sees it
+    if hit:
+        reason = f"already_in_evidence:{hit['claim_id']}"
+        log(conn, run_id, "skipped", "already_in_evidence", f"{reason} ({', '.join(hit['rules'])}, same source)", url)
+        raise DeskError("already_in_evidence", f"{reason}: claim {hit['claim_id']} already says this from the same source",
+                        [{"reason": reason, "claim_id": hit["claim_id"], "rules": hit["rules"]}])
     flags, dup_error = _duplicate_check(proposal)
     raw = ground_stop_raw() if proposal.get("valid_time") else {"skipped": "no valid_time on this proposal"}
     checks = {
@@ -362,7 +425,7 @@ def state(conn: sqlite3.Connection) -> dict:
     return {
         "settings": settings.load_settings(),
         "watchlist": watchlist(conn),
-        "runs": [dict(r) for r in conn.execute("SELECT * FROM runs ORDER BY id DESC LIMIT 15")],
+        "runs": [_run_row(r) for r in conn.execute("SELECT * FROM runs ORDER BY id DESC LIMIT 15")],
         "counts": counts,
         "run_active": act,
         "exports": [{**dict(r), "files": loads(r["files"]), "claim_map": loads(r["claim_map"]), "validation": loads(r["validation"])}

@@ -28,10 +28,11 @@ Resolver = Callable[[str, int], Iterable[str]]
 class FetchError(Exception):
     """A fetch that did not produce a usable page. `code` is stable; `message` is for people."""
 
-    def __init__(self, code: str, message: str):
+    def __init__(self, code: str, message: str, http_status: int | None = None):
         super().__init__(message)
         self.code = code
         self.message = message
+        self.http_status = http_status  # set when the site answered with an HTTP error status
 
 
 @dataclass
@@ -185,13 +186,13 @@ def fetch(url: str, watchlist_urls: Iterable[str], *, resolver: Resolver = defau
             if status in (301, 302, 303, 307, 308):
                 location = resp.getheader("Location")
                 if not location:
-                    raise FetchError("bad_redirect", f"HTTP {status} without a Location header")
+                    raise FetchError("bad_redirect", f"HTTP {status} without a Location header", status)
                 current = urljoin(current, location)
                 continue
             if status in BLOCKED_STATUSES:
-                raise FetchError("blocked", f"HTTP {status}: the site refused the request. Not worked around.")
+                raise FetchError("blocked", f"HTTP {status}: the site refused the request. Not worked around.", status)
             if status != 200:
-                raise FetchError("http_error", f"HTTP {status}")
+                raise FetchError("http_error", f"HTTP {status}", status)
             ctype = (resp.getheader("Content-Type") or "").split(";")[0].strip().lower()
             if ctype not in ACCEPTED_TYPES:
                 raise FetchError("unsupported_type", f"content type {ctype or 'unknown'} is not supported")
