@@ -1,8 +1,8 @@
-import { jsxs as t, Fragment as j, jsx as e } from "react/jsx-runtime";
+import { jsxs as t, Fragment as A, jsx as e } from "react/jsx-runtime";
 import { useState as v, useCallback as N, useEffect as W } from "react";
 import { useAppApi as G, useNotify as K } from "@kirocrew/app-sdk";
 import { PageHeader as Q, EmptyState as X, Card as T, CardTitle as $, Btn as f } from "@kirocrew/app-sdk/ui";
-const M = "/apps/evidence-desk/api", C = { border: "1px solid var(--border, #3a3f4b)", borderRadius: 8, padding: 10, marginTop: 8 }, A = { fontFamily: "ui-monospace, Menlo, Consolas, monospace", fontSize: 12 }, o = { opacity: 0.7, fontSize: 12 }, w = (n) => ({ background: n, borderRadius: 999, padding: "2px 8px", fontSize: 12, marginRight: 6, display: "inline-block" }), R = { width: "100%", boxSizing: "border-box", padding: 6, borderRadius: 6, border: "1px solid var(--border, #3a3f4b)", background: "transparent", color: "inherit", font: "inherit" };
+const M = "/apps/evidence-desk/api", C = { border: "1px solid var(--border, #3a3f4b)", borderRadius: 8, padding: 10, marginTop: 8 }, R = { fontFamily: "ui-monospace, Menlo, Consolas, monospace", fontSize: 12 }, o = { opacity: 0.7, fontSize: 12 }, x = (n) => ({ background: n, borderRadius: 999, padding: "2px 8px", fontSize: 12, marginRight: 6, display: "inline-block" }), j = { width: "100%", boxSizing: "border-box", padding: 6, borderRadius: 6, border: "1px solid var(--border, #3a3f4b)", background: "transparent", color: "inherit", font: "inherit" };
 function H(n) {
   const l = (n == null ? void 0 : n.body) ?? (n == null ? void 0 : n.response) ?? n, s = (l == null ? void 0 : l.message) ?? (n == null ? void 0 : n.message) ?? String(n), r = ((l == null ? void 0 : l.violations) ?? []).map((d) => `${d.code}: ${d.message}`).join("; ");
   return r ? `${s} (${r})` : s;
@@ -38,7 +38,7 @@ function J({ tabs: n, value: l, onChange: s }) {
   )) });
 }
 function Y({ value: n }) {
-  return /* @__PURE__ */ e("pre", { style: { ...A, maxHeight: 280, overflow: "auto", whiteSpace: "pre-wrap", margin: 0 }, children: JSON.stringify(n, null, 2) });
+  return /* @__PURE__ */ e("pre", { style: { ...R, maxHeight: 280, overflow: "auto", whiteSpace: "pre-wrap", margin: 0 }, children: JSON.stringify(n, null, 2) });
 }
 function Z({ checks: n }) {
   var i, p;
@@ -47,7 +47,7 @@ function Z({ checks: n }) {
     /* @__PURE__ */ t("div", { style: C, children: [
       /* @__PURE__ */ e("b", { children: "Scout's assessment (agent judgment)" }),
       /* @__PURE__ */ t("div", { style: { marginTop: 6 }, children: [
-        /* @__PURE__ */ e("span", { style: w(d === "contradict" ? "#7a2e2e" : d === "agree" ? "#2e5a3a" : d === "add" ? "#2e4a7a" : "#444"), children: d }),
+        /* @__PURE__ */ e("span", { style: x(d === "contradict" ? "#7a2e2e" : d === "agree" ? "#2e5a3a" : d === "add" ? "#2e4a7a" : "#444"), children: d }),
         s.boundary && /* @__PURE__ */ t("span", { style: o, children: [
           "boundary: ",
           s.boundary
@@ -104,13 +104,13 @@ function ee({ p: n }) {
       "Page fetched ",
       l.fetched_at ?? ((r = n.snapshot) == null ? void 0 : r.fetched_at),
       "; SHA-256 ",
-      /* @__PURE__ */ e("span", { style: A, children: l.content_hash ?? ((d = n.snapshot) == null ? void 0 : d.content_hash) }),
+      /* @__PURE__ */ e("span", { style: R, children: l.content_hash ?? ((d = n.snapshot) == null ? void 0 : d.content_hash) }),
       "; run ",
       n.run_id ?? "-",
       "; created ",
       n.created_at
     ] }),
-    (n.events ?? []).map((i) => /* @__PURE__ */ t("div", { style: { ...A, padding: "2px 0" }, children: [
+    (n.events ?? []).map((i) => /* @__PURE__ */ t("div", { style: { ...R, padding: "2px 0" }, children: [
       i.at,
       " ",
       i.kind,
@@ -124,7 +124,7 @@ function ee({ p: n }) {
   ] });
 }
 function te({ id: n, status: l, onChanged: s }) {
-  var P, V, q, I, U, z, B;
+  var P, V, q, I, B, U, z;
   const { call: r, notify: d } = L(), [i, p] = v(null), [u, g] = v("view"), [b, c] = v(""), [y, _] = v({}), [m, E] = v(!1), k = N(async () => {
     p(await r("get", `/proposals/${n}`));
   }, [r, n]);
@@ -144,7 +144,7 @@ function te({ id: n, status: l, onChanged: s }) {
     } finally {
       E(!1);
     }
-  }, x = () => {
+  }, w = () => {
     _({ text: i.text, excerpt: i.excerpt, locator: i.locator, valid_time: i.valid_time ?? "", uncertainty_note: i.uncertainty_note ?? "", confidence: i.confidence }), g("edit");
   }, D = () => r("post", `/proposals/${n}/edit`, { ...y, valid_time: y.valid_time || null, uncertainty_note: y.uncertainty_note || null }), O = i.status === "pending", F = i.duplicate_flags ?? [];
   return /* @__PURE__ */ t(T, { children: [
@@ -157,26 +157,26 @@ function te({ id: n, status: l, onChanged: s }) {
       ] })
     ] }),
     /* @__PURE__ */ t("div", { children: [
-      /* @__PURE__ */ t("span", { style: w("#3a3f4b"), children: [
+      /* @__PURE__ */ t("span", { style: x("#3a3f4b"), children: [
         "classification: ",
         i.classification
       ] }),
-      /* @__PURE__ */ t("span", { style: w("#3a3f4b"), children: [
+      /* @__PURE__ */ t("span", { style: x("#3a3f4b"), children: [
         "confidence: ",
         i.confidence
       ] }),
-      /* @__PURE__ */ e("span", { style: w("#3a3f4b"), children: (P = i.source) == null ? void 0 : P.source_type }),
-      F.length > 0 ? F.map((h, S) => /* @__PURE__ */ t("span", { style: w("#8a6d1f"), title: h.rule, children: [
+      /* @__PURE__ */ e("span", { style: x("#3a3f4b"), children: (P = i.source) == null ? void 0 : P.source_type }),
+      F.length > 0 ? F.map((h, S) => /* @__PURE__ */ t("span", { style: x("#8a6d1f"), title: h.rule, children: [
         "duplicate of ",
         h.claim_id,
         " (",
         h.rule,
         ")"
-      ] }, S)) : /* @__PURE__ */ e("span", { style: w("#2e5a3a"), children: "no duplicate found" }),
-      (V = i.source) != null && V.existing_source_id ? /* @__PURE__ */ t("span", { style: w("#3a3f4b"), children: [
+      ] }, S)) : /* @__PURE__ */ e("span", { style: x("#2e5a3a"), children: "no duplicate found" }),
+      (V = i.source) != null && V.existing_source_id ? /* @__PURE__ */ t("span", { style: x("#3a3f4b"), children: [
         "source ",
         i.source.existing_source_id
-      ] }) : /* @__PURE__ */ e("span", { style: w("#2e4a7a"), children: "new source" })
+      ] }) : /* @__PURE__ */ e("span", { style: x("#2e4a7a"), children: "new source" })
     ] }),
     /* @__PURE__ */ t("blockquote", { style: { margin: "10px 0", paddingLeft: 12, borderLeft: "3px solid var(--accent, #6d5efc)" }, children: [
       "“",
@@ -184,11 +184,11 @@ function te({ id: n, status: l, onChanged: s }) {
       "”"
     ] }),
     /* @__PURE__ */ t("div", { children: [
-      /* @__PURE__ */ e("a", { href: (q = i.source) == null ? void 0 : q.url, target: "_blank", rel: "noreferrer noopener", children: ((I = i.source) == null ? void 0 : I.title) || ((U = i.source) == null ? void 0 : U.url) }),
+      /* @__PURE__ */ e("a", { href: (q = i.source) == null ? void 0 : q.url, target: "_blank", rel: "noreferrer noopener", children: ((I = i.source) == null ? void 0 : I.title) || ((B = i.source) == null ? void 0 : B.url) }),
       /* @__PURE__ */ t("span", { style: o, children: [
         " · ",
-        (z = i.source) == null ? void 0 : z.publisher,
-        (B = i.source) != null && B.published_on ? ` · ${i.source.published_on}` : ""
+        (U = i.source) == null ? void 0 : U.publisher,
+        (z = i.source) != null && z.published_on ? ` · ${i.source.published_on}` : ""
       ] })
     ] }),
     /* @__PURE__ */ t("div", { style: { marginTop: 4 }, children: [
@@ -218,11 +218,11 @@ function te({ id: n, status: l, onChanged: s }) {
           h,
           h === "excerpt" ? " (must stay verbatim in the page, max 300)" : ""
         ] }),
-        h === "text" || h === "excerpt" || h === "uncertainty_note" ? /* @__PURE__ */ e("textarea", { rows: 2, style: R, value: y[h] ?? "", onChange: (S) => _({ ...y, [h]: S.target.value }) }) : /* @__PURE__ */ e("input", { style: R, value: y[h] ?? "", onChange: (S) => _({ ...y, [h]: S.target.value }) })
+        h === "text" || h === "excerpt" || h === "uncertainty_note" ? /* @__PURE__ */ e("textarea", { rows: 2, style: j, value: y[h] ?? "", onChange: (S) => _({ ...y, [h]: S.target.value }) }) : /* @__PURE__ */ e("input", { style: j, value: y[h] ?? "", onChange: (S) => _({ ...y, [h]: S.target.value }) })
       ] }, h)),
       /* @__PURE__ */ t("label", { children: [
         /* @__PURE__ */ e("span", { style: o, children: "confidence " }),
-        /* @__PURE__ */ e("select", { value: y.confidence, onChange: (h) => _({ ...y, confidence: h.target.value }), style: R, children: ["high", "medium", "low"].map((h) => /* @__PURE__ */ e("option", { children: h }, h)) })
+        /* @__PURE__ */ e("select", { value: y.confidence, onChange: (h) => _({ ...y, confidence: h.target.value }), style: j, children: ["high", "medium", "low"].map((h) => /* @__PURE__ */ e("option", { children: h }, h)) })
       ] }),
       /* @__PURE__ */ t("div", { style: { marginTop: 8, display: "flex", gap: 8 }, children: [
         /* @__PURE__ */ e(f, { disabled: m, onClick: () => a(D, "Edit saved"), children: "Save edit" }),
@@ -235,7 +235,7 @@ function te({ id: n, status: l, onChanged: s }) {
     u === "reject" && /* @__PURE__ */ t("div", { style: C, children: [
       /* @__PURE__ */ t("label", { children: [
         /* @__PURE__ */ e("span", { style: o, children: "Reason (required)" }),
-        /* @__PURE__ */ e("textarea", { rows: 2, style: R, value: b, onChange: (h) => c(h.target.value), placeholder: "Why is this being rejected?" })
+        /* @__PURE__ */ e("textarea", { rows: 2, style: j, value: b, onChange: (h) => c(h.target.value), placeholder: "Why is this being rejected?" })
       ] }),
       /* @__PURE__ */ t("div", { style: { marginTop: 8, display: "flex", gap: 8 }, children: [
         /* @__PURE__ */ e(f, { disabled: m || !b.trim(), onClick: () => a(() => r("post", `/proposals/${n}/reject`, { reason: b }), "Rejected"), children: "Confirm reject" }),
@@ -247,7 +247,7 @@ function te({ id: n, status: l, onChanged: s }) {
       /* @__PURE__ */ e(f, { disabled: m, onClick: () => {
         c(""), g("reject");
       }, children: "Reject…" }),
-      /* @__PURE__ */ e(f, { disabled: m, onClick: x, children: "Edit" })
+      /* @__PURE__ */ e(f, { disabled: m, onClick: w, children: "Edit" })
     ] })
   ] });
 }
@@ -259,7 +259,7 @@ function ne({ onChanged: n }) {
   return W(() => {
     p().catch(() => {
     });
-  }, [p]), /* @__PURE__ */ t(j, { children: [
+  }, [p]), /* @__PURE__ */ t(A, { children: [
     /* @__PURE__ */ e(J, { tabs: [["pending", "Pending"], ["approved", "Approved"], ["rejected", "Rejected"], ["exported", "Exported"]], value: s, onChange: r }),
     d === null ? /* @__PURE__ */ e("div", { style: o, children: "Loading…" }) : d.length === 0 ? /* @__PURE__ */ e(X, { title: `No ${s} proposals`, description: "Run the scout, or check the Watch list tab." }) : d.map((u) => /* @__PURE__ */ e(te, { id: u, status: s, onChanged: () => {
       p().catch(() => {
@@ -275,13 +275,14 @@ function ie({ state: n, reload: l }) {
     }
   }, E = async () => {
     try {
-      await s("post", "/run", {}), r("Scout run requested"), l();
+      await s("post", "/run", {}), r("Scout run requested");
     } catch {
     }
+    l();
   }, k = async (a) => {
     b(a), u((await s("get", `/runs/${a}/log`)).log);
   };
-  return /* @__PURE__ */ t(j, { children: [
+  return /* @__PURE__ */ t(A, { children: [
     /* @__PURE__ */ t(T, { children: [
       /* @__PURE__ */ e($, { children: "Scout" }),
       /* @__PURE__ */ t("div", { style: { display: "flex", gap: 10, alignItems: "center" }, children: [
@@ -296,7 +297,7 @@ function ie({ state: n, reload: l }) {
         ")"
       ] }),
       /* @__PURE__ */ t("div", { style: { display: "flex", gap: 8 }, children: [
-        /* @__PURE__ */ e("input", { style: R, placeholder: "https://… (http or https)", value: d, onChange: (a) => i(a.target.value), onKeyDown: (a) => a.key === "Enter" && m() }),
+        /* @__PURE__ */ e("input", { style: j, placeholder: "https://… (http or https)", value: d, onChange: (a) => i(a.target.value), onKeyDown: (a) => a.key === "Enter" && m() }),
         /* @__PURE__ */ e(f, { onClick: m, disabled: !d.trim(), children: "Add URL" })
       ] }),
       n.watchlist.map((a) => /* @__PURE__ */ t("div", { style: C, children: [
@@ -346,26 +347,26 @@ function ie({ state: n, reload: l }) {
           " · skipped ",
           a.skipped
         ] }),
-        a.summary && /* @__PURE__ */ e("div", { children: a.summary }),
+        a.summary && /* @__PURE__ */ e("div", { style: a.status === "abandoned" ? { color: "var(--danger, #f87171)", ...R, whiteSpace: "pre-wrap", wordBreak: "break-word" } : void 0, children: a.summary }),
         /* @__PURE__ */ e(f, { onClick: () => k(a.id), children: "Show log" }),
-        g === a.id && p && /* @__PURE__ */ e("div", { style: { marginTop: 6 }, children: p.length === 0 ? /* @__PURE__ */ e("span", { style: o, children: "empty" }) : p.map((x) => /* @__PURE__ */ t("div", { style: A, children: [
-          x.at,
+        g === a.id && p && /* @__PURE__ */ e("div", { style: { marginTop: 6 }, children: p.length === 0 ? /* @__PURE__ */ e("span", { style: o, children: "empty" }) : p.map((w) => /* @__PURE__ */ t("div", { style: R, children: [
+          w.at,
           " ",
-          x.event,
+          w.event,
           " ",
-          x.code ?? "",
+          w.code ?? "",
           " ",
-          x.url ?? "",
+          w.url ?? "",
           " ",
-          x.detail ?? ""
-        ] }, x.id)) })
+          w.detail ?? ""
+        ] }, w.id)) })
       ] }, a.id))
     ] }),
     /* @__PURE__ */ t(T, { children: [
       /* @__PURE__ */ e($, { children: "Setting" }),
       /* @__PURE__ */ t("label", { children: [
         /* @__PURE__ */ e("span", { style: o, children: "EVENTWEFT repository path (evidence.yaml and its MCP server are found from here)" }),
-        /* @__PURE__ */ e("input", { style: R, value: c, onChange: (a) => y(a.target.value) })
+        /* @__PURE__ */ e("input", { style: j, value: c, onChange: (a) => y(a.target.value) })
       ] }),
       /* @__PURE__ */ e("div", { style: { marginTop: 6 }, children: /* @__PURE__ */ e(f, { onClick: async () => {
         await s("put", "/settings", { eventweft_path: c }), r("Saved"), l();
@@ -384,7 +385,7 @@ function ae({ state: n, reload: l }) {
   }, g = (c) => {
     var y, _, m, E;
     return /* @__PURE__ */ t("div", { style: C, children: [
-      /* @__PURE__ */ e("div", { style: A, children: c.folder }),
+      /* @__PURE__ */ e("div", { style: R, children: c.folder }),
       /* @__PURE__ */ t("div", { children: [
         "Claims: ",
         Object.entries(c.claims ?? c.claim_map ?? {}).map(([k, a]) => `${k} ← ${a.proposal_id}`).join(", ")
@@ -395,13 +396,13 @@ function ae({ state: n, reload: l }) {
         " ",
         /* @__PURE__ */ e("span", { style: o, children: (m = c.validation) == null ? void 0 : m.detail })
       ] }),
-      ((E = c.files) == null ? void 0 : E.patch) && /* @__PURE__ */ t(j, { children: [
+      ((E = c.files) == null ? void 0 : E.patch) && /* @__PURE__ */ t(A, { children: [
         /* @__PURE__ */ e("div", { style: o, children: "Apply it yourself, from your terminal (the Desk will not):" }),
-        /* @__PURE__ */ e("pre", { style: { ...A, whiteSpace: "pre-wrap" }, children: `cd "${n.settings.eventweft_path}" && git apply --check "${c.files.patch}" && git apply "${c.files.patch}"` })
+        /* @__PURE__ */ e("pre", { style: { ...R, whiteSpace: "pre-wrap" }, children: `cd "${n.settings.eventweft_path}" && git apply --check "${c.files.patch}" && git apply "${c.files.patch}"` })
       ] })
     ] }, c.export_id ?? c.id);
   };
-  return /* @__PURE__ */ t(j, { children: [
+  return /* @__PURE__ */ t(A, { children: [
     /* @__PURE__ */ t(T, { children: [
       /* @__PURE__ */ e($, { children: "Export approved claims" }),
       /* @__PURE__ */ e("div", { style: o, children: "Writes a YAML block and a patch into the Desk's own storage. The Desk never writes to the EVENTWEFT repository: you apply the patch." }),
@@ -433,14 +434,14 @@ function oe() {
     return () => clearInterval(y);
   }, [u]);
   const g = ((b = r == null ? void 0 : r.counts) == null ? void 0 : b.pending) ?? 0;
-  return /* @__PURE__ */ t(j, { children: [
+  return /* @__PURE__ */ t(A, { children: [
     /* @__PURE__ */ e(Q, { title: "EVENTWEFT Evidence Desk", subtitle: "A scout drafts claims from watched sources. You approve every change." }),
     /* @__PURE__ */ t("div", { className: "px-6 pb-8 overflow-y-auto flex-1 min-h-0", style: { padding: "0 24px 32px", overflowY: "auto" }, children: [
       i && /* @__PURE__ */ t("div", { style: { ...C, borderColor: "#a33" }, children: [
         "Could not reach the Desk backend: ",
         i
       ] }),
-      r ? /* @__PURE__ */ t(j, { children: [
+      r ? /* @__PURE__ */ t(A, { children: [
         /* @__PURE__ */ e(
           J,
           {
